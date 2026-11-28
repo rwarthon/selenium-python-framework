@@ -874,3 +874,49 @@ class TestUpdateBooking:
         assert get_body == payload, (
             f"Expected persisted booking {payload}, but got {get_body}"
         )
+
+    @pytest.mark.xfail(
+        reason=(
+            "Audit defect: Restful-Booker returns 403 Forbidden instead of "
+            "401 Unauthorized when credentials are missing on PUT per RFC 9110"
+        ),
+        strict=True,
+    )
+    def test_update_booking_unauthorized_returns_401(
+        self,
+        booking_service: BookingService,
+        created_booking: dict[str, Any],
+    ) -> None:
+        """Audit that an unauthenticated PUT request should return HTTP 401."""
+        # Arrange: Extract booking ID and generate a valid full booking payload
+        booking_id = created_booking["bookingid"]
+        payload = BookingData.valid_booking_payload()
+        # Act: Attempt to update the booking without an authentication token
+        response = booking_service.update_booking(booking_id, payload, token=None)
+        # Assert: Expect standard 401 Unauthorized status code
+        assert response.status_code == 401, (
+            f"Expected 401 Unauthorized, but got {response.status_code}"
+        )
+
+    @pytest.mark.xfail(
+        reason=(
+            "Audit defect: Restful-Booker returns 405 Method Not Allowed instead of "
+            "404 Not Found when updating a non-existent booking ID per RFC 9110"
+        ),
+        strict=True,
+    )
+    def test_update_booking_not_found_returns_404(
+        self,
+        booking_service: BookingService,
+        auth_token: str,
+    ) -> None:
+        """Audit that updating a non-existent booking ID should return HTTP 404."""
+        # Arrange: Request a non-existent booking ID and a valid full payload
+        booking_id = BookingData.non_existent_booking_id()
+        payload = BookingData.valid_booking_payload()
+        # Act: Attempt to update the non-existent booking via PUT /booking/{id}
+        response = booking_service.update_booking(booking_id, payload, auth_token)
+        # Assert: Expect standard 404 Not Found status code
+        assert response.status_code == 404, (
+            f"Expected 404 Not Found, but got {response.status_code}"
+        )
