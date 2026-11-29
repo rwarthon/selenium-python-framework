@@ -563,3 +563,11 @@ class BookingData:
         """Generate a random high-range booking ID not present in the database."""
         # Valid 32-bit int in high range [100M, 999M] to avoid colliding with active DB IDs
         return fake.random_int(min=100_000_000, max=999_999_999)
+
+    @staticmethod
+    def valid_partial_booking_payload() -> dict[str, Any]:
+        """Generate a valid partial booking payload with firstname and lastname."""
+        return {
+            "firstname": fake.first_name(),
+            "lastname": fake.last_name(),
+        }

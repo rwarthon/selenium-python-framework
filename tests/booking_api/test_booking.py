@@ -920,3 +920,43 @@ class TestUpdateBooking:
         assert response.status_code == 404, (
             f"Expected 404 Not Found, but got {response.status_code}"
         )
+
+
+@pytest.mark.api
+class TestPartialUpdateBooking:
+    """Test suite for the /booking/{id} partial update endpoint."""
+
+    @pytest.mark.smoke
+    def test_partial_update_and_verify_booking(
+        self,
+        booking_service: BookingService,
+        auth_token: str,
+        created_booking: dict[str, Any],
+    ) -> None:
+        """Verify partial booking update via PATCH and data persistence via GET."""
+        # Arrange: Extract booking ID, partial payload, and expected merged state
+        booking_id = created_booking["bookingid"]
+        payload = BookingData.valid_partial_booking_payload()
+        expected_booking = created_booking["booking"] | payload
+        # Act: Partially update the existing booking via PATCH /booking/{id}
+        patch_response = booking_service.partial_update_booking(
+            booking_id, payload, auth_token
+        )
+        # Assert: Verify HTTP 200 OK and merged booking data in response
+        assert patch_response.status_code == 200, (
+            f"Expected 200, but got {patch_response.status_code}"
+        )
+        patch_body = patch_response.json()
+        assert patch_body == expected_booking, (
+            f"Expected updated booking {expected_booking}, but got {patch_body}"
+        )
+        # Act: Retrieve the updated booking via GET /booking/{id} to confirm persistence
+        get_response = booking_service.get_booking(booking_id)
+        # Assert: Verify persisted record matches the expected merged state
+        assert get_response.status_code == 200, (
+            f"Expected 200 on GET, but got {get_response.status_code}"
+        )
+        get_body = get_response.json()
+        assert get_body == expected_booking, (
+            f"Expected persisted booking {expected_booking}, but got {get_body}"
+        )
