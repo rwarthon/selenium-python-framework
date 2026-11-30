@@ -936,8 +936,11 @@ class TestPartialUpdateBooking:
         """Verify partial booking update via PATCH and data persistence via GET."""
         # Arrange: Extract booking ID, partial payload, and expected merged state
         booking_id = created_booking["bookingid"]
-        payload = BookingData.valid_partial_booking_payload()
-        expected_booking = created_booking["booking"] | payload
+        original_booking = created_booking["booking"]
+        payload = BookingData.mutated_booking_fields(
+            original_booking, "firstname", "lastname"
+        )
+        expected_booking = original_booking | payload
         # Act: Partially update the existing booking via PATCH /booking/{id}
         patch_response = booking_service.partial_update_booking(
             booking_id, payload, auth_token

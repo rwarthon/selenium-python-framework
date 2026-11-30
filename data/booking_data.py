@@ -571,3 +571,18 @@ class BookingData:
             "firstname": fake.first_name(),
             "lastname": fake.last_name(),
         }
+
+    @staticmethod
+    def mutated_booking_fields(
+        original_booking: dict[str, Any], *fields: str
+    ) -> dict[str, Any]:
+        """Generate a partial payload whose fields differ from original_booking."""
+        payload: dict[str, Any] = {}
+        for field in fields:
+            current = original_booking[field]
+            candidate = BookingData.valid_booking_payload()[field]
+            # Re-sample until the generated value differs from the original state
+            while candidate == current:
+                candidate = BookingData.valid_booking_payload()[field]
+            payload[field] = candidate
+        return payload
