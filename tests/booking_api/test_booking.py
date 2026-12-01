@@ -963,3 +963,34 @@ class TestPartialUpdateBooking:
         assert get_body == expected_booking, (
             f"Expected persisted booking {expected_booking}, but got {get_body}"
         )
+
+    @pytest.mark.parametrize(
+        ("case_id", "field"),
+        BookingData.single_field_patch_keys(),
+    )
+    def test_partial_update_booking_single_fields(
+        self,
+        booking_service: BookingService,
+        auth_token: str,
+        created_booking: dict[str, Any],
+        case_id: str,
+        field: str,
+    ) -> None:
+        """Verify single-field PATCH updates modify only the target field."""
+        # Arrange: Extract booking, build mutated single-field payload, and expected state
+        booking_id = created_booking["bookingid"]
+        original_booking = created_booking["booking"]
+        payload = BookingData.mutated_booking_fields(original_booking, field)
+        expected_booking = original_booking | payload
+        # Act: Partially update a single root field via PATCH /booking/{id}
+        response = booking_service.partial_update_booking(
+            booking_id, payload, auth_token
+        )
+        # Assert: Verify HTTP 200 OK and exact match with expected merged state
+        assert response.status_code == 200, (
+            f"[{case_id}] Expected 200, but got {response.status_code}"
+        )
+        body = response.json()
+        assert body == expected_booking, (
+            f"[{case_id}] Expected booking {expected_booking}, but got {body}"
+        )

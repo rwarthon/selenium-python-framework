@@ -586,3 +586,17 @@ class BookingData:
                 candidate = BookingData.valid_booking_payload()[field]
             payload[field] = candidate
         return payload
+
+    @staticmethod
+    def single_field_patch_keys() -> list[tuple[str, str]]:
+        """Return remaining root schema field keys for single-field PATCH tests."""
+        return [
+            # Integer field update
+            ("update_totalprice", "totalprice"),
+            # Boolean field update
+            ("update_depositpaid", "depositpaid"),
+            # Optional string field update
+            ("update_additionalneeds", "additionalneeds"),
+            # Complete nested dictionary field update
+            ("update_bookingdates", "bookingdates"),
+        ]
