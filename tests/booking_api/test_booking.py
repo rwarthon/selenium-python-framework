@@ -518,7 +518,7 @@ class TestGetBookingIds:
     ) -> None:
         """Verify that valid checkin and checkout BVA filters include the booking ID."""
         # Arrange: Build shifted date filter and expected ID from fixture
-        params = BookingData.date_filter_params(
+        params = BookingData.shifted_date_field(
             created_booking["booking"], field, day_offset
         )
         booking_id = created_booking["bookingid"]
@@ -539,7 +539,7 @@ class TestGetBookingIds:
     ) -> None:
         """Verify that a checkin filter later than the booking excludes its ID."""
         # Arrange: Build checkin filter (+1 day) and expected ID from fixture
-        params = BookingData.date_filter_params(
+        params = BookingData.shifted_date_field(
             created_booking["booking"], "checkin", 1
         )
         booking_id = created_booking["bookingid"]
@@ -600,7 +600,7 @@ class TestGetBookingIds:
     ) -> None:
         """Audit that valid checkin and checkout BVA filters include the booking ID."""
         # Arrange: Build shifted date filter and expected ID from fixture
-        params = BookingData.date_filter_params(
+        params = BookingData.shifted_date_field(
             created_booking["booking"], field, day_offset
         )
         booking_id = created_booking["bookingid"]
@@ -628,7 +628,7 @@ class TestGetBookingIds:
     ) -> None:
         """Audit that a checkout filter later than the booking excludes its ID."""
         # Arrange: Build checkout filter (+1 day) and expected ID from fixture
-        params = BookingData.date_filter_params(
+        params = BookingData.shifted_date_field(
             created_booking["booking"], "checkout", 1
         )
         booking_id = created_booking["bookingid"]
@@ -993,4 +993,53 @@ class TestPartialUpdateBooking:
         body = response.json()
         assert body == expected_booking, (
             f"[{case_id}] Expected booking {expected_booking}, but got {body}"
+        )
+
+    @pytest.mark.xfail(
+        reason=(
+            "Audit defect: Restful-Booker overwrites omitted checkout with "
+            "'0NaN-aN-aN' on partial nested bookingdates PATCH instead of "
+            "deep merging per RFC 7396"
+        ),
+        strict=True,
+    )
+    def test_partial_update_booking_nested_dates(
+        self,
+        booking_service: BookingService,
+        auth_token: str,
+        created_booking: dict[str, Any],
+    ) -> None:
+        """Audit that patching only checkin preserves existing checkout."""
+        # Arrange: Extract booking, build nested checkin patch, and deep-merge oracle
+        booking_id = created_booking["bookingid"]
+        original_booking = created_booking["booking"]
+        payload = {
+            "bookingdates": BookingData.shifted_date_field(
+                original_booking, "checkin", -1
+            )
+        }
+        expected_booking = original_booking | {
+            "bookingdates": original_booking["bookingdates"] | payload["bookingdates"]
+        }
+        # Act: Partially update only checkin inside bookingdates via PATCH
+        patch_response = booking_service.partial_update_booking(
+            booking_id, payload, auth_token
+        )
+        # Assert: Verify HTTP 200 OK and deep-merged bookingdates in response
+        assert patch_response.status_code == 200, (
+            f"Expected 200, but got {patch_response.status_code}"
+        )
+        patch_body = patch_response.json()
+        assert patch_body == expected_booking, (
+            f"Expected updated booking {expected_booking}, but got {patch_body}"
+        )
+        # Act: Retrieve the updated booking via GET /booking/{id} to confirm persistence
+        get_response = booking_service.get_booking(booking_id)
+        # Assert: Verify persisted record retained checkout alongside new checkin
+        assert get_response.status_code == 200, (
+            f"Expected 200 on GET, but got {get_response.status_code}"
+        )
+        get_body = get_response.json()
+        assert get_body == expected_booking, (
+            f"Expected persisted booking {expected_booking}, but got {get_body}"
         )
