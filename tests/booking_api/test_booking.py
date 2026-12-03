@@ -995,6 +995,40 @@ class TestPartialUpdateBooking:
             f"[{case_id}] Expected booking {expected_booking}, but got {body}"
         )
 
+    def test_partial_update_booking_empty_payload(
+        self,
+        booking_service: BookingService,
+        auth_token: str,
+        created_booking: dict[str, Any],
+    ) -> None:
+        """Verify that PATCH with an empty JSON object is a no-op returning 200."""
+        # Arrange: Extract original booking state and build empty JSON payload
+        booking_id = created_booking["bookingid"]
+        original_booking = created_booking["booking"]
+        payload = BookingData.empty_payload()
+        # Act: Send empty JSON object via PATCH /booking/{id}
+        patch_response = booking_service.partial_update_booking(
+            booking_id, payload, auth_token
+        )
+        # Assert: Verify HTTP 200 OK and unaltered booking data in response
+        assert patch_response.status_code == 200, (
+            f"Expected 200, but got {patch_response.status_code}"
+        )
+        patch_body = patch_response.json()
+        assert patch_body == original_booking, (
+            f"Expected unaltered booking {original_booking}, but got {patch_body}"
+        )
+        # Act: Retrieve the booking via GET /booking/{id} to confirm zero mutations
+        get_response = booking_service.get_booking(booking_id)
+        # Assert: Verify persisted record matches the original booking exactly
+        assert get_response.status_code == 200, (
+            f"Expected 200 on GET, but got {get_response.status_code}"
+        )
+        get_body = get_response.json()
+        assert get_body == original_booking, (
+            f"Expected persisted booking {original_booking}, but got {get_body}"
+        )
+
     @pytest.mark.xfail(
         reason=(
             "Audit defect: Restful-Booker overwrites omitted checkout with "
