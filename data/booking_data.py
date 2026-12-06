@@ -565,14 +565,6 @@ class BookingData:
         return fake.random_int(min=100_000_000, max=999_999_999)
 
     @staticmethod
-    def valid_partial_booking_payload() -> dict[str, Any]:
-        """Generate a valid partial booking payload with firstname and lastname."""
-        return {
-            "firstname": fake.first_name(),
-            "lastname": fake.last_name(),
-        }
-
-    @staticmethod
     def mutated_booking_fields(
         original_booking: dict[str, Any], *fields: str
     ) -> dict[str, Any]:
