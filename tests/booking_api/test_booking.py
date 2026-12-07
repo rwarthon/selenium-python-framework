@@ -1146,3 +1146,28 @@ class TestPartialUpdateBooking:
         assert get_body == expected_booking, (
             f"Expected persisted booking {expected_booking}, but got {get_body}"
         )
+
+    @pytest.mark.xfail(
+        reason=(
+            "Audit defect: Restful-Booker returns 403 Forbidden instead of "
+            "401 Unauthorized when credentials are missing on PATCH per RFC 9110"
+        ),
+        strict=True,
+    )
+    def test_partial_update_booking_unauthorized_returns_401(
+        self,
+        booking_service: BookingService,
+        created_booking: dict[str, Any],
+    ) -> None:
+        """Audit that an unauthenticated PATCH request should return HTTP 401."""
+        # Arrange: Extract booking ID and generate a valid booking payload
+        booking_id = created_booking["bookingid"]
+        payload = BookingData.valid_booking_payload()
+        # Act: Attempt to partially update the booking without an authentication token
+        response = booking_service.partial_update_booking(
+            booking_id, payload, token=None
+        )
+        # Assert: Expect standard 401 Unauthorized status code
+        assert response.status_code == 401, (
+            f"Expected 401 Unauthorized, but got {response.status_code}"
+        )
