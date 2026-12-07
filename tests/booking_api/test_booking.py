@@ -1171,3 +1171,28 @@ class TestPartialUpdateBooking:
         assert response.status_code == 401, (
             f"Expected 401 Unauthorized, but got {response.status_code}"
         )
+
+    @pytest.mark.xfail(
+        reason=(
+            "Audit defect: Restful-Booker returns 405 Method Not Allowed instead of "
+            "404 Not Found when patching a non-existent booking ID per RFC 9110"
+        ),
+        strict=True,
+    )
+    def test_partial_update_booking_not_found_returns_404(
+        self,
+        booking_service: BookingService,
+        auth_token: str,
+    ) -> None:
+        """Audit that patching a non-existent booking ID should return HTTP 404."""
+        # Arrange: Request a non-existent booking ID and a valid booking payload
+        booking_id = BookingData.non_existent_booking_id()
+        payload = BookingData.valid_booking_payload()
+        # Act: Attempt to partially update the non-existent booking via PATCH
+        response = booking_service.partial_update_booking(
+            booking_id, payload, auth_token
+        )
+        # Assert: Expect standard 404 Not Found status code
+        assert response.status_code == 404, (
+            f"Expected 404 Not Found, but got {response.status_code}"
+        )
