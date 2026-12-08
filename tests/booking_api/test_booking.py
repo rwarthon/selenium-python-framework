@@ -1196,3 +1196,38 @@ class TestPartialUpdateBooking:
         assert response.status_code == 404, (
             f"Expected 404 Not Found, but got {response.status_code}"
         )
+
+
+@pytest.mark.api
+class TestDeleteBooking:
+    """Test suite for the /booking/{id} deletion endpoint."""
+
+    @pytest.mark.smoke
+    def test_delete_and_verify_booking(
+        self,
+        booking_service: BookingService,
+        auth_token: str,
+        created_booking: dict[str, Any],
+    ) -> None:
+        """Verify booking deletion via DELETE and removal persistence via GET."""
+        # Arrange: Extract booking ID from precondition fixture
+        booking_id = created_booking["bookingid"]
+        # Act: Delete the existing booking via DELETE /booking/{id}
+        delete_response = booking_service.delete_booking(booking_id, auth_token)
+        # Assert: Audit note - Restful-Booker returns 201 Created instead of 204
+        # (RFC 9110 standard compliance is audited in test_delete_booking_returns_204_no_content)
+        assert delete_response.status_code == 201, (
+            f"Expected 201, but got {delete_response.status_code}"
+        )
+        assert delete_response.text == "Created", (
+            f"Expected 'Created' response body, but got {delete_response.text}"
+        )
+        # Act: Attempt to retrieve the deleted booking via GET /booking/{id}
+        get_response = booking_service.get_booking(booking_id)
+        # Assert: Verify persisted record no longer exists in the database
+        assert get_response.status_code == 404, (
+            f"Expected 404 on GET after DELETE, but got {get_response.status_code}"
+        )
+        assert get_response.text == "Not Found", (
+            f"Expected 'Not Found' response body, but got {get_response.text}"
+        )
