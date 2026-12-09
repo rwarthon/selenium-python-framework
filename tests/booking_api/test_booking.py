@@ -1231,3 +1231,29 @@ class TestDeleteBooking:
         assert get_response.text == "Not Found", (
             f"Expected 'Not Found' response body, but got {get_response.text}"
         )
+
+    def test_delete_booking_already_deleted(
+        self,
+        booking_service: BookingService,
+        auth_token: str,
+        created_booking: dict[str, Any],
+    ) -> None:
+        """Verify that deleting an already deleted booking is rejected."""
+        # Arrange: Extract booking ID from precondition fixture
+        booking_id = created_booking["bookingid"]
+        # Act: Delete the booking for the first time
+        first_response = booking_service.delete_booking(booking_id, auth_token)
+        # Assert: Verify initial deletion succeeded before testing repeat DELETE
+        assert first_response.status_code == 201, (
+            f"Expected 201 on first DELETE, but got {first_response.status_code}"
+        )
+        # Act: Attempt to delete the exact same booking ID a second time
+        second_response = booking_service.delete_booking(booking_id, auth_token)
+        # Assert: Audit note - Restful-Booker returns 405 Method Not Allowed instead of 404
+        # (HTTP 404 standard compliance is audited in test_delete_booking_not_found_returns_404)
+        assert second_response.status_code == 405, (
+            f"Expected 405 on second DELETE, but got {second_response.status_code}"
+        )
+        assert second_response.text == "Method Not Allowed", (
+            f"Expected 'Method Not Allowed' response body, but got {second_response.text}"
+        )
