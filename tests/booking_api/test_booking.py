@@ -1257,3 +1257,40 @@ class TestDeleteBooking:
         assert second_response.text == "Method Not Allowed", (
             f"Expected 'Method Not Allowed' response body, but got {second_response.text}"
         )
+
+    @pytest.mark.parametrize(
+        ("case_id", "token"),
+        BookingData.invalid_auth_tokens(),
+    )
+    def test_delete_booking_unauthorized(
+        self,
+        booking_service: BookingService,
+        created_booking: dict[str, Any],
+        case_id: str,
+        token: str | None,
+    ) -> None:
+        """Verify unauthorized DELETE requests are rejected without data loss."""
+        # Arrange: Extract original booking state from precondition fixture
+        booking_id = created_booking["bookingid"]
+        original_booking = created_booking["booking"]
+        # Act: Attempt to delete the booking with an invalid or missing token
+        delete_response = booking_service.delete_booking(booking_id, token)
+        # Assert: Audit note - Restful-Booker returns 403 Forbidden instead of 401
+        # (HTTP 401 standard compliance is audited in test_delete_booking_unauthorized_returns_401)
+        assert delete_response.status_code == 403, (
+            f"[{case_id}] Expected 403, but got {delete_response.status_code}"
+        )
+        assert delete_response.text == "Forbidden", (
+            f"[{case_id}] Expected 'Forbidden' response body, but got {delete_response.text}"
+        )
+        # Act: Retrieve the booking via GET /booking/{id} to confirm zero side effects
+        get_response = booking_service.get_booking(booking_id)
+        # Assert: Verify persisted record still exists and was not modified
+        assert get_response.status_code == 200, (
+            f"[{case_id}] Expected 200 on GET, but got {get_response.status_code}"
+        )
+        get_body = get_response.json()
+        assert get_body == original_booking, (
+            f"[{case_id}] Security breach: booking mutated after 403. "
+            f"Expected {original_booking}, but got {get_body}"
+        )
