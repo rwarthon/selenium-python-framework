@@ -1294,3 +1294,27 @@ class TestDeleteBooking:
             f"[{case_id}] Security breach: booking mutated after 403. "
             f"Expected {original_booking}, but got {get_body}"
         )
+
+    @pytest.mark.parametrize(
+        ("case_id", "booking_id"),
+        BookingData.invalid_booking_ids(),
+    )
+    def test_delete_booking_not_found(
+        self,
+        booking_service: BookingService,
+        auth_token: str,
+        case_id: str,
+        booking_id: Any,
+    ) -> None:
+        """Verify that deleting non-existent or invalid booking IDs is rejected."""
+        # Arrange: Provided via parametrize (case_id and booking_id)
+        # Act: Attempt to delete a non-existent or invalid booking ID via DELETE
+        response = booking_service.delete_booking(booking_id, auth_token)
+        # Assert: Audit note - Restful-Booker returns 405 Method Not Allowed instead of 404
+        # (HTTP 404 standard compliance is audited in test_delete_booking_not_found_returns_404)
+        assert response.status_code == 405, (
+            f"[{case_id}] Expected 405, but got {response.status_code}"
+        )
+        assert response.text == "Method Not Allowed", (
+            f"[{case_id}] Expected 'Method Not Allowed' response body, but got {response.text}"
+        )
