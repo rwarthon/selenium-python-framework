@@ -1318,3 +1318,26 @@ class TestDeleteBooking:
         assert response.text == "Method Not Allowed", (
             f"[{case_id}] Expected 'Method Not Allowed' response body, but got {response.text}"
         )
+
+    @pytest.mark.xfail(
+        reason=(
+            "Audit defect: Restful-Booker returns 201 Created instead of "
+            "204 No Content when deleting a booking resource per RFC 9110"
+        ),
+        strict=True,
+    )
+    def test_delete_booking_returns_204_no_content(
+        self,
+        booking_service: BookingService,
+        auth_token: str,
+        created_booking: dict[str, Any],
+    ) -> None:
+        """Audit that DELETE /booking/{id} should return HTTP 204 No Content."""
+        # Arrange: Extract booking ID from precondition fixture
+        booking_id = created_booking["bookingid"]
+        # Act: Delete the existing booking via DELETE /booking/{id}
+        response = booking_service.delete_booking(booking_id, auth_token)
+        # Assert: Expect standard 204 No Content status code
+        assert response.status_code == 204, (
+            f"Expected 204 No Content, but got {response.status_code}"
+        )
