@@ -1341,3 +1341,25 @@ class TestDeleteBooking:
         assert response.status_code == 204, (
             f"Expected 204 No Content, but got {response.status_code}"
         )
+
+    @pytest.mark.xfail(
+        reason=(
+            "Audit defect: Restful-Booker returns 403 Forbidden instead of "
+            "401 Unauthorized when credentials are missing on DELETE per RFC 9110"
+        ),
+        strict=True,
+    )
+    def test_delete_booking_unauthorized_returns_401(
+        self,
+        booking_service: BookingService,
+        created_booking: dict[str, Any],
+    ) -> None:
+        """Audit that an unauthenticated DELETE request should return HTTP 401."""
+        # Arrange: Extract booking ID from precondition fixture
+        booking_id = created_booking["bookingid"]
+        # Act: Attempt to delete the booking without an authentication token
+        response = booking_service.delete_booking(booking_id, token=None)
+        # Assert: Expect standard 401 Unauthorized status code
+        assert response.status_code == 401, (
+            f"Expected 401 Unauthorized, but got {response.status_code}"
+        )
