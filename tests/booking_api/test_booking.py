@@ -1363,3 +1363,25 @@ class TestDeleteBooking:
         assert response.status_code == 401, (
             f"Expected 401 Unauthorized, but got {response.status_code}"
         )
+
+    @pytest.mark.xfail(
+        reason=(
+            "Audit defect: Restful-Booker returns 405 Method Not Allowed instead of "
+            "404 Not Found when deleting a non-existent booking ID per RFC 9110"
+        ),
+        strict=True,
+    )
+    def test_delete_booking_not_found_returns_404(
+        self,
+        booking_service: BookingService,
+        auth_token: str,
+    ) -> None:
+        """Audit that deleting a non-existent booking ID should return HTTP 404."""
+        # Arrange: Request a non-existent booking ID from data layer
+        booking_id = BookingData.non_existent_booking_id()
+        # Act: Attempt to delete the non-existent booking via DELETE /booking/{id}
+        response = booking_service.delete_booking(booking_id, auth_token)
+        # Assert: Expect standard 404 Not Found status code
+        assert response.status_code == 404, (
+            f"Expected 404 Not Found, but got {response.status_code}"
+        )
