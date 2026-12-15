@@ -58,7 +58,6 @@ class APIClient:
         url = f"{self.base_url}{endpoint}"
         return self.session.delete(url, timeout=self.timeout, **kwargs)
 
-    def set_headers(self, headers: dict[str, str]) -> None:
-        """Update session headers dynamically (e.g., for Authorization tokens or Cookies)."""
-        # Merge new headers into the active session for subsequent requests
-        self.session.headers.update(headers)
+    def close(self) -> None:
+        """Close the underlying HTTP session to release network resources."""
+        self.session.close()

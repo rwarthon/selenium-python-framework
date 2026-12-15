@@ -80,5 +80,5 @@ class BookingService:
         return self.client.delete(endpoint, headers=auth_headers)
 
     def close(self) -> None:
-        """Close the underlying HTTP session to release network resources."""
-        self.client.session.close()
+        """Close the underlying API client to release network resources."""
+        self.client.close()
