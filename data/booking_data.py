@@ -92,11 +92,11 @@ class BookingData:
             # Partition F: Missing keys / Structural schema (3 sides)
             (
                 "missing_username_key",
-                BookingData.remove_key(BookingData.valid_auth_payload(), "username"),
+                BookingData._remove_key(BookingData.valid_auth_payload(), "username"),
             ),
             (
                 "missing_password_key",
-                BookingData.remove_key(BookingData.valid_auth_payload(), "password"),
+                BookingData._remove_key(BookingData.valid_auth_payload(), "password"),
             ),
             (
                 "empty_json_object",
@@ -161,7 +161,7 @@ class BookingData:
             "lastname": fake.last_name(),
             "totalprice": fake.random_int(min=50, max=2000),
             "depositpaid": fake.boolean(),
-            "bookingdates": BookingData.booking_dates(
+            "bookingdates": BookingData._booking_dates(
                 checkin_offset_days=fake.random_int(min=1, max=30),
                 stay_nights=fake.random_int(min=1, max=14),
             ),
@@ -180,9 +180,7 @@ class BookingData:
             # Contract variation: Omit implicit optional field 'additionalneeds'
             (
                 "without_additionalneeds",
-                BookingData.remove_key(
-                    BookingData.valid_booking_payload(), "additionalneeds"
-                ),
+                BookingData.valid_booking_without_additionalneeds(),
             ),
             # Boundary Value Analysis (BVA): Minimum positive integer price ($1)
             (
@@ -193,7 +191,7 @@ class BookingData:
             (
                 "one_night_minimum_stay",
                 BookingData.valid_booking_payload(
-                    bookingdates=BookingData.booking_dates(
+                    bookingdates=BookingData._booking_dates(
                         checkin_offset_days=fake.random_int(min=1, max=30),
                         stay_nights=1,
                     )
@@ -202,7 +200,7 @@ class BookingData:
         ]
 
     @staticmethod
-    def remove_key(payload: dict[str, Any], *keys: str) -> dict[str, Any]:
+    def _remove_key(payload: dict[str, Any], *keys: str) -> dict[str, Any]:
         """Remove a root or nested key path from a dictionary payload."""
         # Point target reference to the root payload dictionary in memory
         target = payload
@@ -220,42 +218,44 @@ class BookingData:
             # Root-level required schema keys (5 sides)
             (
                 "missing_firstname",
-                BookingData.remove_key(
+                BookingData._remove_key(
                     BookingData.valid_booking_payload(), "firstname"
                 ),
             ),
             (
                 "missing_lastname",
-                BookingData.remove_key(BookingData.valid_booking_payload(), "lastname"),
+                BookingData._remove_key(
+                    BookingData.valid_booking_payload(), "lastname"
+                ),
             ),
             (
                 "missing_totalprice",
-                BookingData.remove_key(
+                BookingData._remove_key(
                     BookingData.valid_booking_payload(), "totalprice"
                 ),
             ),
             (
                 "missing_depositpaid",
-                BookingData.remove_key(
+                BookingData._remove_key(
                     BookingData.valid_booking_payload(), "depositpaid"
                 ),
             ),
             (
                 "missing_bookingdates",
-                BookingData.remove_key(
+                BookingData._remove_key(
                     BookingData.valid_booking_payload(), "bookingdates"
                 ),
             ),
             # Nested required schema keys inside 'bookingdates' (2 sides)
             (
                 "missing_checkin",
-                BookingData.remove_key(
+                BookingData._remove_key(
                     BookingData.valid_booking_payload(), "bookingdates", "checkin"
                 ),
             ),
             (
                 "missing_checkout",
-                BookingData.remove_key(
+                BookingData._remove_key(
                     BookingData.valid_booking_payload(), "bookingdates", "checkout"
                 ),
             ),
@@ -288,7 +288,7 @@ class BookingData:
         ]
 
     @staticmethod
-    def replace_key(payload: dict[str, Any], value: Any, *keys: str) -> dict[str, Any]:
+    def _replace_key(payload: dict[str, Any], value: Any, *keys: str) -> dict[str, Any]:
         """Replace an existing root or nested key value in a dictionary payload."""
         # Point target reference to the root payload dictionary in memory
         target = payload
@@ -319,7 +319,7 @@ class BookingData:
             # Boolean in string date field: backend coerces True to Unix Epoch 1970-01-01
             (
                 "non_string_checkin",
-                BookingData.replace_key(
+                BookingData._replace_key(
                     BookingData.valid_booking_payload(),
                     True,
                     "bookingdates",
@@ -329,7 +329,7 @@ class BookingData:
             # Boolean in string date field: backend coerces True to Unix Epoch 1970-01-01
             (
                 "non_string_checkout",
-                BookingData.replace_key(
+                BookingData._replace_key(
                     BookingData.valid_booking_payload(),
                     True,
                     "bookingdates",
@@ -339,7 +339,7 @@ class BookingData:
         ]
 
     @staticmethod
-    def booking_dates(checkin_offset_days: int, stay_nights: int) -> dict[str, str]:
+    def _booking_dates(checkin_offset_days: int, stay_nights: int) -> dict[str, str]:
         """Generate a bookingdates dictionary from relative day offsets."""
         # checkin_offset_days: days from today (+ future, 0 today, - past)
         checkin_date = date.today() + timedelta(days=checkin_offset_days)
@@ -380,7 +380,7 @@ class BookingData:
             (
                 "same_day_checkin_checkout",
                 BookingData.valid_booking_payload(
-                    bookingdates=BookingData.booking_dates(
+                    bookingdates=BookingData._booking_dates(
                         checkin_offset_days=fake.random_int(min=1, max=30),
                         stay_nights=0,
                     )
@@ -390,7 +390,7 @@ class BookingData:
             (
                 "checkout_before_checkin",
                 BookingData.valid_booking_payload(
-                    bookingdates=BookingData.booking_dates(
+                    bookingdates=BookingData._booking_dates(
                         checkin_offset_days=fake.random_int(min=1, max=30),
                         stay_nights=fake.random_int(min=-14, max=-1),
                     )
@@ -400,7 +400,7 @@ class BookingData:
             (
                 "past_booking_dates",
                 BookingData.valid_booking_payload(
-                    bookingdates=BookingData.booking_dates(
+                    bookingdates=BookingData._booking_dates(
                         checkin_offset_days=fake.random_int(min=-45, max=-15),
                         stay_nights=fake.random_int(min=1, max=14),
                     )
@@ -409,7 +409,7 @@ class BookingData:
             # Date format rule: non-ISO string in checkin is stored as '0NaN-aN-aN'
             (
                 "malformed_checkin_date",
-                BookingData.replace_key(
+                BookingData._replace_key(
                     BookingData.valid_booking_payload(),
                     "invalid-date",
                     "bookingdates",
@@ -419,7 +419,7 @@ class BookingData:
             # Date calendar rule: impossible month/day in checkout is stored as '0NaN-aN-aN'
             (
                 "malformed_checkout_date",
-                BookingData.replace_key(
+                BookingData._replace_key(
                     BookingData.valid_booking_payload(),
                     "2026-13-45",
                     "bookingdates",
@@ -542,7 +542,7 @@ class BookingData:
     @staticmethod
     def valid_booking_without_additionalneeds() -> dict[str, Any]:
         """Generate a valid booking payload omitting optional additionalneeds."""
-        return BookingData.remove_key(
+        return BookingData._remove_key(
             BookingData.valid_booking_payload(), "additionalneeds"
         )
 
