@@ -140,6 +140,17 @@ graph LR
 
 ---
 
+## API Test Strategy & Coverage
+
+The Restful-Booker API suite covers all **8 endpoints** with **124 automated tests** (**92 functional regression tests** + **32 strict `xfail` RFC/business-rule audits**, including **8 smoke tests**):
+
+- **Design Discipline:** Built using Equivalence Partitioning (EP), Boundary Value Analysis (BVA), Single-Fault Isolation, and two-step verification (persistence on writes and zero side effects on unauthorized mutations).
+- **Dual-Mode Execution:** Functional tests guard live behavior against regressions, while `@pytest.mark.xfail(strict=True)` audits document known API defects without breaking CI and automatically alert on `XPASS` if backend behavior changes.
+
+For the full endpoint coverage matrix, prioritization rationale, explicit out-of-scope decisions, and the 32-defect audit inventory, see **[API Test Strategy & Defect Audit Report](docs/api-test-strategy.md)**.
+
+---
+
 ## Project Structure
 
 ```text
@@ -155,6 +166,8 @@ selenium-python-framework/
 │   └── api_client.py          # Generic HTTP wrapper over requests.Session
 ├── data/
 │   └── booking_data.py        # Dynamic payload factory using Faker
+├── docs/
+│   └── api-test-strategy.md   # API test design strategy, trade-offs, and defect audit report
 ├── services/
 │   └── booking_service.py     # Business domain layer for Restful-Booker API
 ├── tests/
@@ -242,8 +255,12 @@ ruff format --check .
 pytest -m smoke
 ```
 
+*Runs critical happy paths across active layers; all selected tests should pass with no expected failures.*
+
 ### 3. Run Full API Regression Suite (Phase 2 & 3 Scope)
 
 ```bash
 pytest -m api
 ```
+
+*Expected outcome includes `PASSED` functional checks and `XFAIL` audit tests documenting known Restful-Booker defects. See [API Test Strategy](docs/api-test-strategy.md) for the exact breakdown.*
