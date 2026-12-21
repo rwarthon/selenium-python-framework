@@ -32,6 +32,7 @@ class TestPing:
             "Audit defect: Restful-Booker returns 201 Created instead of "
             "200 OK on an idempotent GET health check per RFC 9110"
         ),
+        raises=AssertionError,
         strict=True,
     )
     def test_health_check_returns_200_ok(self, booking_service: BookingService) -> None:
@@ -120,6 +121,7 @@ class TestAuth:
 
     @pytest.mark.xfail(
         reason="Audit defect: Restful-Booker returns 200 OK instead of 401 Unauthorized",
+        raises=AssertionError,
         strict=True,
     )
     def test_auth_invalid_credentials_returns_401(
@@ -140,6 +142,7 @@ class TestAuth:
             "Audit defect: Restful-Booker returns 200 OK with 'Bad credentials' "
             "instead of 400 Bad Request on empty JSON schema"
         ),
+        raises=AssertionError,
         strict=True,
     )
     def test_auth_malformed_payload_returns_400(
@@ -274,6 +277,7 @@ class TestCreateBooking:
             "Audit defect: Restful-Booker silently coerces incompatible field types "
             "and returns 200 OK instead of 400 Bad Request"
         ),
+        raises=AssertionError,
         strict=True,
     )
     @pytest.mark.parametrize(
@@ -300,6 +304,7 @@ class TestCreateBooking:
             "Audit defect: Restful-Booker accepts domain-invalid business values "
             "and returns 200 OK instead of 400 Bad Request"
         ),
+        raises=AssertionError,
         strict=True,
     )
     @pytest.mark.parametrize(
@@ -326,6 +331,7 @@ class TestCreateBooking:
             "Audit defect: Restful-Booker silently truncates decimal totalprice "
             "values to integers, losing fractional cents"
         ),
+        raises=AssertionError,
         strict=True,
     )
     def test_create_booking_preserves_decimal_price(
@@ -350,6 +356,7 @@ class TestCreateBooking:
             "Audit defect: Restful-Booker returns 500 Internal Server Error "
             "instead of 400 Bad Request on invalid or incomplete booking schema"
         ),
+        raises=AssertionError,
         strict=True,
     )
     def test_create_booking_invalid_schema_returns_400(
@@ -370,6 +377,7 @@ class TestCreateBooking:
             "Audit defect: Restful-Booker returns 200 OK instead of "
             "201 Created when creating a new booking resource per RFC 9110"
         ),
+        raises=AssertionError,
         strict=True,
     )
     def test_create_booking_returns_201_created(
@@ -584,6 +592,7 @@ class TestGetBookingIds:
             "Audit defect: Restful-Booker uses strict '>' on checkin and "
             "inverted '<=' on checkout instead of '>=' per API contract"
         ),
+        raises=AssertionError,
         strict=True,
     )
     @pytest.mark.parametrize(
@@ -621,6 +630,7 @@ class TestGetBookingIds:
             "Audit defect: Restful-Booker uses inverted '<=' on checkout "
             "instead of '>=' per API contract, erroneously including earlier bookings"
         ),
+        raises=AssertionError,
         strict=True,
     )
     def test_get_booking_ids_checkout_exclusion_defect(
@@ -650,6 +660,7 @@ class TestGetBookingIds:
             "Audit defect: Restful-Booker returns 500 Internal Server Error "
             "instead of 400 Bad Request on malformed date query parameters"
         ),
+        raises=AssertionError,
         strict=True,
     )
     def test_get_booking_ids_malformed_date_returns_400(
@@ -840,6 +851,7 @@ class TestUpdateBooking:
             "Audit defect: Restful-Booker retains previous optional "
             "additionalneeds on PUT instead of full resource replacement per RFC 9110"
         ),
+        raises=AssertionError,
         strict=True,
     )
     def test_update_booking_without_additionalneeds(
@@ -880,6 +892,7 @@ class TestUpdateBooking:
             "Audit defect: Restful-Booker returns 403 Forbidden instead of "
             "401 Unauthorized when credentials are missing on PUT per RFC 9110"
         ),
+        raises=AssertionError,
         strict=True,
     )
     def test_update_booking_unauthorized_returns_401(
@@ -903,6 +916,7 @@ class TestUpdateBooking:
             "Audit defect: Restful-Booker returns 405 Method Not Allowed instead of "
             "404 Not Found when updating a non-existent booking ID per RFC 9110"
         ),
+        raises=AssertionError,
         strict=True,
     )
     def test_update_booking_not_found_returns_404(
@@ -1104,6 +1118,7 @@ class TestPartialUpdateBooking:
             "'0NaN-aN-aN' on partial nested bookingdates PATCH instead of "
             "deep merging per RFC 7396"
         ),
+        raises=AssertionError,
         strict=True,
     )
     def test_partial_update_booking_nested_dates(
@@ -1152,6 +1167,7 @@ class TestPartialUpdateBooking:
             "Audit defect: Restful-Booker returns 403 Forbidden instead of "
             "401 Unauthorized when credentials are missing on PATCH per RFC 9110"
         ),
+        raises=AssertionError,
         strict=True,
     )
     def test_partial_update_booking_unauthorized_returns_401(
@@ -1177,6 +1193,7 @@ class TestPartialUpdateBooking:
             "Audit defect: Restful-Booker returns 405 Method Not Allowed instead of "
             "404 Not Found when patching a non-existent booking ID per RFC 9110"
         ),
+        raises=AssertionError,
         strict=True,
     )
     def test_partial_update_booking_not_found_returns_404(
@@ -1324,6 +1341,7 @@ class TestDeleteBooking:
             "Audit defect: Restful-Booker returns 201 Created instead of "
             "204 No Content when deleting a booking resource per RFC 9110"
         ),
+        raises=AssertionError,
         strict=True,
     )
     def test_delete_booking_returns_204_no_content(
@@ -1347,6 +1365,7 @@ class TestDeleteBooking:
             "Audit defect: Restful-Booker returns 403 Forbidden instead of "
             "401 Unauthorized when credentials are missing on DELETE per RFC 9110"
         ),
+        raises=AssertionError,
         strict=True,
     )
     def test_delete_booking_unauthorized_returns_401(
@@ -1369,6 +1388,7 @@ class TestDeleteBooking:
             "Audit defect: Restful-Booker returns 405 Method Not Allowed instead of "
             "404 Not Found when deleting a non-existent booking ID per RFC 9110"
         ),
+        raises=AssertionError,
         strict=True,
     )
     def test_delete_booking_not_found_returns_404(
