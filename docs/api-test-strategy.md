@@ -11,7 +11,7 @@ For repository architecture, CI/CD governance, and local setup instructions, ref
 The API suite validates all 8 functional surfaces of the Restful-Booker API through **124 automated test cases**, split into two execution layers:
 
 * **Functional Regression (92 tests — `PASSED`):** Verifies current live API behavior, data persistence, and security boundaries so real regressions break CI immediately without false alarms from known server bugs.
-* **RFC & Business Rule Audit (32 tests — `XFAIL`, `strict=True`):** Documents known backend defects against **RFC 9110** (HTTP Semantics), **RFC 7396** (JSON Merge Patch), and domain rules. Enforcing `strict=True` ensures that any future backend fix automatically surfaces as an `XPASS` failure in CI, prompting suite maintenance.
+* **RFC & Business Rule Audit (32 tests — `XFAIL`, `raises=AssertionError`, `strict=True`):** Documents known backend defects against **RFC 9110** (HTTP Semantics), **RFC 7396** (JSON Merge Patch), and domain rules. Restricting markers to `AssertionError` ensures network timeouts and fixture errors surface as real failures, while `strict=True` ensures any future backend fix surfaces as an `XPASS` failure in CI.
 
 | Test Suite Class | Endpoint | Smoke | Functional (`PASSED`) | Audit (`XFAIL`) | Total | Primary Focus |
 | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -23,7 +23,7 @@ The API suite validates all 8 functional surfaces of the Restful-Booker API thro
 | `TestUpdateBooking` | `PUT /booking/{id}` | 1 | 17 | 3 | **20** | Full replacement, idempotency, auth guards & required schema checks |
 | `TestPartialUpdateBooking` | `PATCH /booking/{id}` | 1 | 13 | 3 | **16** | Single-field mutation, empty `{}` no-op, auth guards & nested merge |
 | `TestDeleteBooking` | `DELETE /booking/{id}` | 1 | 9 | 3 | **12** | Resource removal, repeat-delete handling & zero-side-effect security |
-| **Total** | **8 Endpoints** | **8** | **92** | **32** | **124** | **Full API lifecycle (~50–51s end-to-end)** |
+| **Total** | **8 Endpoints** | **8** | **92** | **32** | **124** | **Full API lifecycle (~18s in CI / ~50s local)** |
 
 ---
 
@@ -39,7 +39,7 @@ Rather than writing ad-hoc assertions, test cases in `BookingData` and `test_boo
 * **Single-Fault Isolation:**
   * Every negative test mutates **exactly one variable per case** (one credential field, one missing schema key, one malformed date, one single-field `PATCH`). When a test fails, root-cause triage points unambiguously to the broken field or rule.
 * **Two-Step State Verification (Persistence & Zero Side Effects):**
-  * **Write operations (`POST`, `PUT`, `PATCH`, `DELETE`):** Happy-path tests do not rely solely on the write response; each performs a follow-up `GET /booking/{id}` to verify actual backend persistence (or `404 Not Found` after deletion).
+  * **Core write operations (`POST`, `PUT`, `PATCH`, `DELETE`):** Primary CRUD lifecycle tests (smoke flows, `PUT` idempotency, empty-payload `PATCH`, and write-mutation audit cases) perform a follow-up `GET /booking/{id}` to confirm actual backend persistence (or `404 Not Found` after deletion). Secondary parametrized variations (`test_create_booking_valid_variations` and `test_partial_update_booking_single_fields`) validate directly against the write response.
   * **Unauthorized mutation checks (`PUT`, `PATCH`, `DELETE`):** After confirming the rejection (`403 Forbidden`), each test executes a follow-up `GET /booking/{id}` to prove the stored record remained untouched (**Zero Side Effects**).
 * **Dynamic, Collision-Free Test Data (`Faker`):**
   * Payloads, names, prices, dates, and invalid tokens are generated dynamically per test run to prevent cross-test coupling and collisions against the shared public database.
@@ -49,7 +49,7 @@ Rather than writing ad-hoc assertions, test cases in `BookingData` and `test_boo
 
 ## 3. Effort Allocation & Prioritization Rationale
 
-Test depth is intentionally distributed according to each endpoint's technical risk and HTTP semantics to keep total execution fast (~50s) without redundant coverage:
+Test depth is intentionally distributed according to each endpoint's technical risk and HTTP semantics to keep total execution fast (~18s in CI / ~50s local) without redundant coverage:
 
 * **Data & Schema Validation Concentrated on `POST /booking`:** Type coercion, unhandled `500` parser errors, decimal truncation, and business-rule validations are exercised thoroughly on creation. Duplicating that full validation matrix across `PUT` and `PATCH` would triple execution time against a public server without proportional defect-discovery value.
 * **Semantic Specialization on `PUT`, `PATCH`, and `DELETE`:**
@@ -57,6 +57,7 @@ Test depth is intentionally distributed according to each endpoint's technical r
   * **`PATCH`:** Focused on isolated single-field mutations across all root types (`str`, `int`, `bool`, `dict`), empty-payload `{}` no-op verification, and nested object merge semantics (`bookingdates`).
   * **`DELETE`:** Focused on confirmed removal, repeat-delete behavior on an already-deleted ID, and protection against unauthorized deletion.
 * **Representative Sampling for Status Code Audits (`xfail`):** When auditing non-standard HTTP status codes (`400`, `401`, `404`), a single representative case is executed under `xfail` per endpoint instead of duplicating every negative partition, since all individual partitions are already guarded by the passing functional tests.
+* **Targeted Persistence Checks (No Redundant `GET` on Secondary Variations):** Backend persistence is verified once per write endpoint in its primary CRUD flows (`POST`, `PUT`, `PATCH`, `DELETE`). Repeating a follow-up `GET` across secondary parametrized inputs (valid `POST` boundary variations and single-field `PATCH` updates) would double HTTP calls for those tests without adding meaningful persistence coverage.
 * **Smoke Selection (1 Critical Path per Endpoint):** The `@pytest.mark.smoke` suite contains exactly 8 tests—one core happy path with persistence verification per endpoint—providing full API liveness feedback in ~4 seconds on branch pushes.
 
 ---
@@ -77,7 +78,7 @@ The following areas were **deliberately excluded** from this suite to maintain d
 
 ## 5. Audited Defect Inventory (32 `XFAIL` Cases)
 
-All 32 expected failures are tracked with `@pytest.mark.xfail(strict=True)` and grouped into five defect categories:
+All 32 expected failures are tracked with `@pytest.mark.xfail(raises=AssertionError, strict=True)` and grouped into five defect categories:
 
 | Defect Category | Count | Affected Endpoints | Observed vs. Expected Behavior |
 | :--- | :---: | :--- | :--- |
