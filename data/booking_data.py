@@ -39,17 +39,17 @@ class BookingData:
                 "incorrect_password",
                 BookingData.valid_auth_payload(password=fake.password()),
             ),
-            # Partition B: Case sensitivity (.upper())
+            # Partition B: Case sensitivity (.swapcase())
             (
-                "uppercase_username",
+                "wrong_case_username",
                 BookingData.valid_auth_payload(
-                    username=Config.BOOKING_USERNAME.upper()
+                    username=Config.BOOKING_USERNAME.swapcase()
                 ),
             ),
             (
-                "uppercase_password",
+                "wrong_case_password",
                 BookingData.valid_auth_payload(
-                    password=Config.BOOKING_PASSWORD.upper()
+                    password=Config.BOOKING_PASSWORD.swapcase()
                 ),
             ),
             # Partition C: Leading and trailing whitespace

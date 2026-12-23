@@ -32,7 +32,7 @@ The API suite validates all 8 functional surfaces of the Restful-Booker API thro
 Rather than writing ad-hoc assertions, test cases in `BookingData` and `test_booking.py` are systematically derived from established black-box QA techniques:
 
 * **Equivalence Partitioning (EP) & Boundary Value Analysis (BVA):**
-  * **Authentication (`/auth`):** Partitioned across valid credentials, wrong values, case sensitivity (`.upper()`), leading/trailing whitespace, punctuation, empty strings, missing keys, and incompatible JSON types (`int`, `bool`, `null`, `list`).
+  * **Authentication (`/auth`):** Partitioned across valid credentials, wrong values, case sensitivity (`.swapcase()`), leading/trailing whitespace, punctuation, empty strings, missing keys, and incompatible JSON types (`int`, `bool`, `null`, `list`).
   * **Pricing (`totalprice`):** Minimum valid boundary (`1`), invalid zero boundary (`0`), negative partition (`< 0`), and fractional decimals.
   * **Booking Dates (`bookingdates`):** Minimum valid stay (`1` night), zero-night boundary (`0` nights), inverted ranges (`checkout < checkin`), past dates, malformed calendar strings, and exact filter boundaries (`>`, `=`, `<`) on `checkin` and `checkout`.
   * **Resource Identifiers (`/booking/{id}`):** High-range non-existent IDs (`100M–999M` to avoid database collisions), lower invalid boundary (`0`), negative integers (`< 0`), and non-numeric strings.
