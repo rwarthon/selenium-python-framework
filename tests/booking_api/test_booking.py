@@ -1,5 +1,6 @@
 """Test suite for Restful-Booker API operations."""
 
+import json
 from typing import Any
 
 import pytest
@@ -178,12 +179,12 @@ class TestCreateBooking:
         create_body = create_response.json()
         assert "bookingid" in create_body, "Expected 'bookingid' key in create response"
         booking_id = create_body["bookingid"]
-        assert isinstance(booking_id, int), (
+        assert type(booking_id) is int, (
             f"Expected 'bookingid' to be int, but got {type(booking_id)}"
         )
-        assert create_body.get("booking") == payload, (
-            f"Expected booking {payload}, but got {create_body.get('booking')}"
-        )
+        assert json.dumps(create_body.get("booking"), sort_keys=True) == json.dumps(
+            payload, sort_keys=True
+        ), f"Expected booking {payload}, but got {create_body.get('booking')}"
         # Act: Retrieve the created booking via GET /booking/{id} to confirm backend persistence
         get_response = booking_service.get_booking(booking_id)
         # Assert: Verify persisted record matches the original payload exactly
@@ -191,9 +192,9 @@ class TestCreateBooking:
             f"Expected 200 on GET, but got {get_response.status_code}"
         )
         get_body = get_response.json()
-        assert get_body == payload, (
-            f"Expected persisted booking {payload}, but got {get_body}"
-        )
+        assert json.dumps(get_body, sort_keys=True) == json.dumps(
+            payload, sort_keys=True
+        ), f"Expected persisted booking {payload}, but got {get_body}"
 
     @pytest.mark.parametrize(
         ("case_id", "payload"),
@@ -219,12 +220,12 @@ class TestCreateBooking:
             f"[{case_id}] Expected 'bookingid' key in create response"
         )
         booking_id = body["bookingid"]
-        assert isinstance(booking_id, int), (
+        assert type(booking_id) is int, (
             f"[{case_id}] Expected 'bookingid' to be int, but got {type(booking_id)}"
         )
-        assert body.get("booking") == payload, (
-            f"[{case_id}] Expected booking {payload}, but got {body.get('booking')}"
-        )
+        assert json.dumps(body.get("booking"), sort_keys=True) == json.dumps(
+            payload, sort_keys=True
+        ), f"[{case_id}] Expected booking {payload}, but got {body.get('booking')}"
 
     @pytest.mark.parametrize(
         ("case_id", "payload"),
@@ -347,9 +348,9 @@ class TestCreateBooking:
             f"Expected 200, but got {response.status_code}"
         )
         body = response.json()
-        assert body.get("booking") == payload, (
-            f"Expected booking {payload}, but got {body.get('booking')}"
-        )
+        assert json.dumps(body.get("booking"), sort_keys=True) == json.dumps(
+            payload, sort_keys=True
+        ), f"Expected booking {payload}, but got {body.get('booking')}"
 
     @pytest.mark.xfail(
         reason=(
@@ -413,9 +414,9 @@ class TestGetBooking:
             f"Expected 200, but got {response.status_code}"
         )
         body = response.json()
-        assert body == expected_booking, (
-            f"Expected booking {expected_booking}, but got {body}"
-        )
+        assert json.dumps(body, sort_keys=True) == json.dumps(
+            expected_booking, sort_keys=True
+        ), f"Expected booking {expected_booking}, but got {body}"
 
     @pytest.mark.parametrize(
         ("case_id", "booking_id"),
@@ -701,9 +702,9 @@ class TestUpdateBooking:
             f"Expected 200, but got {update_response.status_code}"
         )
         update_body = update_response.json()
-        assert update_body == payload, (
-            f"Expected updated booking {payload}, but got {update_body}"
-        )
+        assert json.dumps(update_body, sort_keys=True) == json.dumps(
+            payload, sort_keys=True
+        ), f"Expected updated booking {payload}, but got {update_body}"
         # Act: Retrieve the updated booking via GET /booking/{id} to confirm persistence
         get_response = booking_service.get_booking(booking_id)
         # Assert: Verify persisted record matches the new payload exactly
@@ -711,9 +712,9 @@ class TestUpdateBooking:
             f"Expected 200 on GET, but got {get_response.status_code}"
         )
         get_body = get_response.json()
-        assert get_body == payload, (
-            f"Expected persisted booking {payload}, but got {get_body}"
-        )
+        assert json.dumps(get_body, sort_keys=True) == json.dumps(
+            payload, sort_keys=True
+        ), f"Expected persisted booking {payload}, but got {get_body}"
 
     def test_update_booking_idempotency(
         self,
@@ -732,9 +733,9 @@ class TestUpdateBooking:
             f"Expected 200 on first PUT, but got {first_response.status_code}"
         )
         first_body = first_response.json()
-        assert first_body == payload, (
-            f"Expected first PUT body {payload}, but got {first_body}"
-        )
+        assert json.dumps(first_body, sort_keys=True) == json.dumps(
+            payload, sort_keys=True
+        ), f"Expected first PUT body {payload}, but got {first_body}"
         # Act: Send a second identical PUT request to verify idempotency
         second_response = booking_service.update_booking(
             booking_id, payload, auth_token
@@ -744,9 +745,9 @@ class TestUpdateBooking:
             f"Expected 200 on second PUT, but got {second_response.status_code}"
         )
         second_body = second_response.json()
-        assert second_body == payload, (
-            f"Expected second PUT body {payload}, but got {second_body}"
-        )
+        assert json.dumps(second_body, sort_keys=True) == json.dumps(
+            payload, sort_keys=True
+        ), f"Expected second PUT body {payload}, but got {second_body}"
         # Act: Retrieve the booking via GET /booking/{id} to confirm final state
         get_response = booking_service.get_booking(booking_id)
         # Assert: Verify persisted record remains identical to the payload
@@ -754,9 +755,9 @@ class TestUpdateBooking:
             f"Expected 200 on GET, but got {get_response.status_code}"
         )
         get_body = get_response.json()
-        assert get_body == payload, (
-            f"Expected persisted booking {payload}, but got {get_body}"
-        )
+        assert json.dumps(get_body, sort_keys=True) == json.dumps(
+            payload, sort_keys=True
+        ), f"Expected persisted booking {payload}, but got {get_body}"
 
     @pytest.mark.parametrize(
         ("case_id", "token"),
@@ -791,7 +792,9 @@ class TestUpdateBooking:
             f"[{case_id}] Expected 200 on GET, but got {get_response.status_code}"
         )
         get_body = get_response.json()
-        assert get_body == original_booking, (
+        assert json.dumps(get_body, sort_keys=True) == json.dumps(
+            original_booking, sort_keys=True
+        ), (
             f"[{case_id}] Security breach: booking mutated after 403. "
             f"Expected {original_booking}, but got {get_body}"
         )
@@ -873,9 +876,9 @@ class TestUpdateBooking:
             f"Expected 200, but got {update_response.status_code}"
         )
         update_body = update_response.json()
-        assert update_body == payload, (
-            f"Expected updated booking {payload}, but got {update_body}"
-        )
+        assert json.dumps(update_body, sort_keys=True) == json.dumps(
+            payload, sort_keys=True
+        ), f"Expected updated booking {payload}, but got {update_body}"
         # Act: Retrieve the updated booking via GET /booking/{id} to confirm removal
         get_response = booking_service.get_booking(booking_id)
         # Assert: Verify persisted record matches payload without additionalneeds
@@ -883,9 +886,9 @@ class TestUpdateBooking:
             f"Expected 200 on GET, but got {get_response.status_code}"
         )
         get_body = get_response.json()
-        assert get_body == payload, (
-            f"Expected persisted booking {payload}, but got {get_body}"
-        )
+        assert json.dumps(get_body, sort_keys=True) == json.dumps(
+            payload, sort_keys=True
+        ), f"Expected persisted booking {payload}, but got {get_body}"
 
     @pytest.mark.xfail(
         reason=(
@@ -964,9 +967,9 @@ class TestPartialUpdateBooking:
             f"Expected 200, but got {patch_response.status_code}"
         )
         patch_body = patch_response.json()
-        assert patch_body == expected_booking, (
-            f"Expected updated booking {expected_booking}, but got {patch_body}"
-        )
+        assert json.dumps(patch_body, sort_keys=True) == json.dumps(
+            expected_booking, sort_keys=True
+        ), f"Expected updated booking {expected_booking}, but got {patch_body}"
         # Act: Retrieve the updated booking via GET /booking/{id} to confirm persistence
         get_response = booking_service.get_booking(booking_id)
         # Assert: Verify persisted record matches the expected merged state
@@ -974,9 +977,9 @@ class TestPartialUpdateBooking:
             f"Expected 200 on GET, but got {get_response.status_code}"
         )
         get_body = get_response.json()
-        assert get_body == expected_booking, (
-            f"Expected persisted booking {expected_booking}, but got {get_body}"
-        )
+        assert json.dumps(get_body, sort_keys=True) == json.dumps(
+            expected_booking, sort_keys=True
+        ), f"Expected persisted booking {expected_booking}, but got {get_body}"
 
     @pytest.mark.parametrize(
         ("case_id", "field"),
@@ -1005,9 +1008,9 @@ class TestPartialUpdateBooking:
             f"[{case_id}] Expected 200, but got {response.status_code}"
         )
         body = response.json()
-        assert body == expected_booking, (
-            f"[{case_id}] Expected booking {expected_booking}, but got {body}"
-        )
+        assert json.dumps(body, sort_keys=True) == json.dumps(
+            expected_booking, sort_keys=True
+        ), f"[{case_id}] Expected booking {expected_booking}, but got {body}"
 
     def test_partial_update_booking_empty_payload(
         self,
@@ -1029,9 +1032,9 @@ class TestPartialUpdateBooking:
             f"Expected 200, but got {patch_response.status_code}"
         )
         patch_body = patch_response.json()
-        assert patch_body == original_booking, (
-            f"Expected unaltered booking {original_booking}, but got {patch_body}"
-        )
+        assert json.dumps(patch_body, sort_keys=True) == json.dumps(
+            original_booking, sort_keys=True
+        ), f"Expected unaltered booking {original_booking}, but got {patch_body}"
         # Act: Retrieve the booking via GET /booking/{id} to confirm zero mutations
         get_response = booking_service.get_booking(booking_id)
         # Assert: Verify persisted record matches the original booking exactly
@@ -1039,9 +1042,9 @@ class TestPartialUpdateBooking:
             f"Expected 200 on GET, but got {get_response.status_code}"
         )
         get_body = get_response.json()
-        assert get_body == original_booking, (
-            f"Expected persisted booking {original_booking}, but got {get_body}"
-        )
+        assert json.dumps(get_body, sort_keys=True) == json.dumps(
+            original_booking, sort_keys=True
+        ), f"Expected persisted booking {original_booking}, but got {get_body}"
 
     @pytest.mark.parametrize(
         ("case_id", "token"),
@@ -1080,7 +1083,9 @@ class TestPartialUpdateBooking:
             f"[{case_id}] Expected 200 on GET, but got {get_response.status_code}"
         )
         get_body = get_response.json()
-        assert get_body == original_booking, (
+        assert json.dumps(get_body, sort_keys=True) == json.dumps(
+            original_booking, sort_keys=True
+        ), (
             f"[{case_id}] Security breach: booking mutated after 403. "
             f"Expected {original_booking}, but got {get_body}"
         )
@@ -1148,9 +1153,9 @@ class TestPartialUpdateBooking:
             f"Expected 200, but got {patch_response.status_code}"
         )
         patch_body = patch_response.json()
-        assert patch_body == expected_booking, (
-            f"Expected updated booking {expected_booking}, but got {patch_body}"
-        )
+        assert json.dumps(patch_body, sort_keys=True) == json.dumps(
+            expected_booking, sort_keys=True
+        ), f"Expected updated booking {expected_booking}, but got {patch_body}"
         # Act: Retrieve the updated booking via GET /booking/{id} to confirm persistence
         get_response = booking_service.get_booking(booking_id)
         # Assert: Verify persisted record retained checkout alongside new checkin
@@ -1158,9 +1163,9 @@ class TestPartialUpdateBooking:
             f"Expected 200 on GET, but got {get_response.status_code}"
         )
         get_body = get_response.json()
-        assert get_body == expected_booking, (
-            f"Expected persisted booking {expected_booking}, but got {get_body}"
-        )
+        assert json.dumps(get_body, sort_keys=True) == json.dumps(
+            expected_booking, sort_keys=True
+        ), f"Expected persisted booking {expected_booking}, but got {get_body}"
 
     @pytest.mark.xfail(
         reason=(
@@ -1307,7 +1312,9 @@ class TestDeleteBooking:
             f"[{case_id}] Expected 200 on GET, but got {get_response.status_code}"
         )
         get_body = get_response.json()
-        assert get_body == original_booking, (
+        assert json.dumps(get_body, sort_keys=True) == json.dumps(
+            original_booking, sort_keys=True
+        ), (
             f"[{case_id}] Security breach: booking mutated after 403. "
             f"Expected {original_booking}, but got {get_body}"
         )
