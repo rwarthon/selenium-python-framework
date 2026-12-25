@@ -560,7 +560,10 @@ class BookingData:
 
     @staticmethod
     def non_existent_booking_id() -> int:
-        """Generate a random high-range booking ID not present in the database."""
+        """Generate a random high-range booking ID not present in the database.
+
+        Restful-Booker uses low sequential IDs and resets roughly every 10 minutes,
+        so [100M, 999M] avoids collisions without a pre-check GET call."""
         # Valid 32-bit int in high range [100M, 999M] to avoid colliding with active DB IDs
         return fake.random_int(min=100_000_000, max=999_999_999)
 

@@ -837,6 +837,7 @@ class TestUpdateBooking:
     ) -> None:
         """Verify that updating non-existent or invalid booking IDs is rejected."""
         # Arrange: Generate a valid full booking payload; booking_id via parametrize
+        # High-range IDs [100M, 999M] avoid active IDs on this resetting sandbox
         payload = BookingData.valid_booking_payload()
         # Act: Attempt to update a non-existent or invalid booking ID via PUT
         response = booking_service.update_booking(booking_id, payload, auth_token)
@@ -929,6 +930,7 @@ class TestUpdateBooking:
     ) -> None:
         """Audit that updating a non-existent booking ID should return HTTP 404."""
         # Arrange: Request a non-existent booking ID and a valid full payload
+        # High-range IDs [100M, 999M] avoid active IDs on this resetting sandbox
         booking_id = BookingData.non_existent_booking_id()
         payload = BookingData.valid_booking_payload()
         # Act: Attempt to update the non-existent booking via PUT /booking/{id}
@@ -1103,6 +1105,7 @@ class TestPartialUpdateBooking:
     ) -> None:
         """Verify that partially updating invalid booking IDs is rejected."""
         # Arrange: Generate a valid booking payload; booking_id via parametrize
+        # High-range IDs [100M, 999M] avoid active IDs on this resetting sandbox
         payload = BookingData.valid_booking_payload()
         # Act: Attempt to partially update a non-existent or invalid booking ID via PATCH
         response = booking_service.partial_update_booking(
@@ -1208,6 +1211,7 @@ class TestPartialUpdateBooking:
     ) -> None:
         """Audit that patching a non-existent booking ID should return HTTP 404."""
         # Arrange: Request a non-existent booking ID and a valid booking payload
+        # High-range IDs [100M, 999M] avoid active IDs on this resetting sandbox
         booking_id = BookingData.non_existent_booking_id()
         payload = BookingData.valid_booking_payload()
         # Act: Attempt to partially update the non-existent booking via PATCH
@@ -1332,6 +1336,7 @@ class TestDeleteBooking:
     ) -> None:
         """Verify that deleting non-existent or invalid booking IDs is rejected."""
         # Arrange: Provided via parametrize (case_id and booking_id)
+        # High-range IDs [100M, 999M] avoid active IDs on this resetting sandbox
         # Act: Attempt to delete a non-existent or invalid booking ID via DELETE
         response = booking_service.delete_booking(booking_id, auth_token)
         # Assert: Audit note - Restful-Booker returns 405 Method Not Allowed instead of 404
@@ -1405,6 +1410,7 @@ class TestDeleteBooking:
     ) -> None:
         """Audit that deleting a non-existent booking ID should return HTTP 404."""
         # Arrange: Request a non-existent booking ID from data layer
+        # High-range IDs [100M, 999M] avoid active IDs on this resetting sandbox
         booking_id = BookingData.non_existent_booking_id()
         # Act: Attempt to delete the non-existent booking via DELETE /booking/{id}
         response = booking_service.delete_booking(booking_id, auth_token)
