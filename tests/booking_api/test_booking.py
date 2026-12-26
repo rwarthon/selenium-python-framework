@@ -343,10 +343,9 @@ class TestCreateBooking:
         payload = BookingData.decimal_price_booking_payload()
         # Act: Create the booking via POST /booking
         response = booking_service.create_booking(payload)
-        # Assert: Expect HTTP 200 and exact decimal price preservation in response
-        assert response.status_code == 200, (
-            f"Expected 200, but got {response.status_code}"
-        )
+        # Assert: Fail hard on unexpected HTTP status; audit exact decimal preservation
+        if response.status_code != 200:
+            pytest.fail(f"Expected 200, but got {response.status_code}")
         body = response.json()
         assert json.dumps(body.get("booking"), sort_keys=True) == json.dumps(
             payload, sort_keys=True
@@ -617,10 +616,9 @@ class TestGetBookingIds:
         expected_item = {"bookingid": booking_id}
         # Act: Search booking IDs using the shifted date query parameter
         response = booking_service.get_booking_ids(params=params)
-        # Assert: Expect HTTP 200 OK and inclusion of the created booking ID
-        assert response.status_code == 200, (
-            f"[{case_id}] Expected 200, but got {response.status_code}"
-        )
+        # Assert: Fail hard on unexpected HTTP status; audit booking ID inclusion
+        if response.status_code != 200:
+            pytest.fail(f"[{case_id}] Expected 200, but got {response.status_code}")
         body = response.json()
         assert expected_item in body, (
             f"[{case_id}] Expected {expected_item} in filtered results for {params}"
@@ -646,12 +644,12 @@ class TestGetBookingIds:
         expected_item = {"bookingid": booking_id}
         # Act: Search booking IDs using the shifted checkout query parameter
         response = booking_service.get_booking_ids(params=params)
-        # Assert: Expect HTTP 200 OK, list structure, and exclusion of the created booking ID
-        assert response.status_code == 200, (
-            f"Expected 200, but got {response.status_code}"
-        )
+        # Assert: Fail hard on unexpected status/type; audit booking ID exclusion
+        if response.status_code != 200:
+            pytest.fail(f"Expected 200, but got {response.status_code}")
         body = response.json()
-        assert isinstance(body, list), f"Expected list response, but got {type(body)}"
+        if not isinstance(body, list):
+            pytest.fail(f"Expected list response, but got {type(body)}")
         assert expected_item not in body, (
             f"Expected {expected_item} to be excluded from results for {params}"
         )
@@ -872,20 +870,18 @@ class TestUpdateBooking:
         update_response = booking_service.update_booking(
             booking_id, payload, auth_token
         )
-        # Assert: Verify HTTP 200 OK and absence of additionalneeds in response
-        assert update_response.status_code == 200, (
-            f"Expected 200, but got {update_response.status_code}"
-        )
+        # Assert: Fail hard on unexpected HTTP status; audit absence of additionalneeds
+        if update_response.status_code != 200:
+            pytest.fail(f"Expected 200, but got {update_response.status_code}")
         update_body = update_response.json()
         assert json.dumps(update_body, sort_keys=True) == json.dumps(
             payload, sort_keys=True
         ), f"Expected updated booking {payload}, but got {update_body}"
         # Act: Retrieve the updated booking via GET /booking/{id} to confirm removal
         get_response = booking_service.get_booking(booking_id)
-        # Assert: Verify persisted record matches payload without additionalneeds
-        assert get_response.status_code == 200, (
-            f"Expected 200 on GET, but got {get_response.status_code}"
-        )
+        # Assert: Fail hard on unexpected GET status; audit persisted payload
+        if get_response.status_code != 200:
+            pytest.fail(f"Expected 200 on GET, but got {get_response.status_code}")
         get_body = get_response.json()
         assert json.dumps(get_body, sort_keys=True) == json.dumps(
             payload, sort_keys=True
@@ -1151,20 +1147,18 @@ class TestPartialUpdateBooking:
         patch_response = booking_service.partial_update_booking(
             booking_id, payload, auth_token
         )
-        # Assert: Verify HTTP 200 OK and deep-merged bookingdates in response
-        assert patch_response.status_code == 200, (
-            f"Expected 200, but got {patch_response.status_code}"
-        )
+        # Assert: Fail hard on unexpected HTTP status; audit deep-merged bookingdates
+        if patch_response.status_code != 200:
+            pytest.fail(f"Expected 200, but got {patch_response.status_code}")
         patch_body = patch_response.json()
         assert json.dumps(patch_body, sort_keys=True) == json.dumps(
             expected_booking, sort_keys=True
         ), f"Expected updated booking {expected_booking}, but got {patch_body}"
         # Act: Retrieve the updated booking via GET /booking/{id} to confirm persistence
         get_response = booking_service.get_booking(booking_id)
-        # Assert: Verify persisted record retained checkout alongside new checkin
-        assert get_response.status_code == 200, (
-            f"Expected 200 on GET, but got {get_response.status_code}"
-        )
+        # Assert: Fail hard on unexpected GET status; audit persisted bookingdates
+        if get_response.status_code != 200:
+            pytest.fail(f"Expected 200 on GET, but got {get_response.status_code}")
         get_body = get_response.json()
         assert json.dumps(get_body, sort_keys=True) == json.dumps(
             expected_booking, sort_keys=True
