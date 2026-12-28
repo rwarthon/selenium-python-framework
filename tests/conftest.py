@@ -24,10 +24,9 @@ def booking_service() -> Iterator[BookingService]:
 def auth_token() -> str:
     """Fetch and return a valid authentication token once per test session."""
     service = BookingService()
-    payload = BookingData.valid_auth_payload()
     # Ensure session is always closed even if the HTTP request raises an exception
     try:
-        response = service.authenticate(payload)
+        response = service.authenticate(BookingData.valid_auth_payload())
     finally:
         service.close()
     # Precondition check: Abort session setup if authentication fails

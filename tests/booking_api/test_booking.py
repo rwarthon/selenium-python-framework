@@ -54,10 +54,9 @@ class TestAuth:
     @pytest.mark.smoke
     def test_auth_valid_credentials(self, booking_service: BookingService) -> None:
         """Verify that valid credentials return a 200 status and a non-empty token."""
-        # Arrange: Generate valid authentication payload from environment config
-        payload = BookingData.valid_auth_payload()
+        # Arrange: Valid credentials built inline at call time to avoid secrets in locals
         # Act: Request authentication token
-        response = booking_service.authenticate(payload)
+        response = booking_service.authenticate(BookingData.valid_auth_payload())
         # Assert: Verify HTTP 200 and non-empty string token in response JSON
         assert response.status_code == 200, (
             f"Expected 200, but got {response.status_code}"
@@ -70,19 +69,20 @@ class TestAuth:
         assert len(body["token"]) > 0, "Expected non-empty authentication token"
 
     @pytest.mark.parametrize(
-        ("case_id", "payload"),
-        BookingData.invalid_auth_credentials(),
+        "case_id",
+        BookingData.invalid_auth_credentials().keys(),
     )
     def test_auth_invalid_credentials(
         self,
         booking_service: BookingService,
         case_id: str,
-        payload: dict[str, Any],
     ) -> None:
         """Verify that invalid string credentials never return a token."""
-        # Arrange: Provided via parametrize (case_id and payload)
+        # Arrange: Case ID via parametrize; payload built inline to avoid secrets in locals
         # Act: Attempt authentication with invalid string credentials
-        response = booking_service.authenticate(payload)
+        response = booking_service.authenticate(
+            BookingData.invalid_auth_credentials()[case_id]()
+        )
         # Assert: Audit note - Restful-Booker returns 200 OK instead of 401
         # (HTTP 401 standard compliance is audited in test_auth_invalid_credentials_returns_401)
         assert response.status_code == 200, (
@@ -97,19 +97,20 @@ class TestAuth:
         )
 
     @pytest.mark.parametrize(
-        ("case_id", "payload"),
-        BookingData.malformed_auth_payloads(),
+        "case_id",
+        BookingData.malformed_auth_payloads().keys(),
     )
     def test_auth_empty_or_malformed_payloads(
         self,
         booking_service: BookingService,
         case_id: str,
-        payload: dict[str, Any],
     ) -> None:
         """Verify that empty or malformed payloads are rejected without leaking a token."""
-        # Arrange: Provided via parametrize (case_id and payload)
+        # Arrange: Case ID via parametrize; payload built inline to avoid secrets in locals
         # Act: Send authentication request with malformed or incomplete data
-        response = booking_service.authenticate(payload)
+        response = booking_service.authenticate(
+            BookingData.malformed_auth_payloads()[case_id]()
+        )
         # Assert: Audit note - Restful-Booker returns 200 OK instead of 400
         # (HTTP 400 standard compliance is audited in test_auth_malformed_payload_returns_400)
         assert response.status_code == 200, (

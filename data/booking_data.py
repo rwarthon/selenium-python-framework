@@ -1,6 +1,7 @@
 """Test data factory for generating dynamic Restful-Booker payloads."""
 
 import string
+from collections.abc import Callable
 from datetime import date, timedelta
 from typing import Any
 
@@ -27,118 +28,75 @@ class BookingData:
         return payload
 
     @staticmethod
-    def invalid_auth_credentials() -> list[tuple[str, dict[str, Any]]]:
+    def invalid_auth_credentials() -> dict[str, Callable[[], dict[str, Any]]]:
         """Generate single-fault string credential mutations for negative auth tests."""
-        return [
+        return {
             # Partition A: Incorrect values via Faker
-            (
-                "incorrect_username",
-                BookingData.valid_auth_payload(username=fake.user_name()),
+            "incorrect_username": lambda: BookingData.valid_auth_payload(
+                username=fake.user_name()
             ),
-            (
-                "incorrect_password",
-                BookingData.valid_auth_payload(password=fake.password()),
+            "incorrect_password": lambda: BookingData.valid_auth_payload(
+                password=fake.password()
             ),
             # Partition B: Case sensitivity (.swapcase())
-            (
-                "wrong_case_username",
-                BookingData.valid_auth_payload(
-                    username=Config.BOOKING_USERNAME.swapcase()
-                ),
+            "wrong_case_username": lambda: BookingData.valid_auth_payload(
+                username=Config.BOOKING_USERNAME.swapcase()
             ),
-            (
-                "wrong_case_password",
-                BookingData.valid_auth_payload(
-                    password=Config.BOOKING_PASSWORD.swapcase()
-                ),
+            "wrong_case_password": lambda: BookingData.valid_auth_payload(
+                password=Config.BOOKING_PASSWORD.swapcase()
             ),
             # Partition C: Leading and trailing whitespace
-            (
-                "whitespace_username",
-                BookingData.valid_auth_payload(username=f" {Config.BOOKING_USERNAME} "),
+            "whitespace_username": lambda: BookingData.valid_auth_payload(
+                username=f" {Config.BOOKING_USERNAME} "
             ),
-            (
-                "whitespace_password",
-                BookingData.valid_auth_payload(password=f" {Config.BOOKING_PASSWORD} "),
+            "whitespace_password": lambda: BookingData.valid_auth_payload(
+                password=f" {Config.BOOKING_PASSWORD} "
             ),
             # Partition D: Special characters / punctuation strings
-            (
-                "special_chars_username",
-                BookingData.valid_auth_payload(
-                    username=f"{Config.BOOKING_USERNAME}{string.punctuation}"
-                ),
+            "special_chars_username": lambda: BookingData.valid_auth_payload(
+                username=f"{Config.BOOKING_USERNAME}{string.punctuation}"
             ),
-            (
-                "special_chars_password",
-                BookingData.valid_auth_payload(
-                    password=f"{Config.BOOKING_PASSWORD}{string.punctuation}"
-                ),
+            "special_chars_password": lambda: BookingData.valid_auth_payload(
+                password=f"{Config.BOOKING_PASSWORD}{string.punctuation}"
             ),
-        ]
+        }
 
     @staticmethod
-    def malformed_auth_payloads() -> list[tuple[str, dict[str, Any]]]:
+    def malformed_auth_payloads() -> dict[str, Callable[[], dict[str, Any]]]:
         """Generate empty, missing-key, and non-string payloads for negative auth tests."""
-        return [
+        return {
             # Partition E: Empty strings (Single-Fault - 2 sides)
-            (
-                "empty_username",
-                BookingData.valid_auth_payload(username=""),
-            ),
-            (
-                "empty_password",
-                BookingData.valid_auth_payload(password=""),
-            ),
+            "empty_username": lambda: BookingData.valid_auth_payload(username=""),
+            "empty_password": lambda: BookingData.valid_auth_payload(password=""),
             # Partition F: Missing keys / Structural schema (3 sides)
-            (
-                "missing_username_key",
-                BookingData._remove_key(BookingData.valid_auth_payload(), "username"),
+            "missing_username_key": lambda: BookingData._remove_key(
+                BookingData.valid_auth_payload(), "username"
             ),
-            (
-                "missing_password_key",
-                BookingData._remove_key(BookingData.valid_auth_payload(), "password"),
+            "missing_password_key": lambda: BookingData._remove_key(
+                BookingData.valid_auth_payload(), "password"
             ),
-            (
-                "empty_json_object",
-                BookingData.empty_payload(),
-            ),
+            "empty_json_object": BookingData.empty_payload,
             # Partition G: Integer data type (Single-Fault - 2 sides)
-            (
-                "int_username",
-                BookingData.valid_auth_payload(username=fake.random_int()),
+            "int_username": lambda: BookingData.valid_auth_payload(
+                username=fake.random_int()
             ),
-            (
-                "int_password",
-                BookingData.valid_auth_payload(password=fake.random_int()),
+            "int_password": lambda: BookingData.valid_auth_payload(
+                password=fake.random_int()
             ),
             # Partition H: Boolean data type (Single-Fault - 2 sides)
-            (
-                "bool_username",
-                BookingData.valid_auth_payload(username=True),
-            ),
-            (
-                "bool_password",
-                BookingData.valid_auth_payload(password=True),
-            ),
+            "bool_username": lambda: BookingData.valid_auth_payload(username=True),
+            "bool_password": lambda: BookingData.valid_auth_payload(password=True),
             # Partition I: Null / None data type (Single-Fault - 2 sides)
-            (
-                "null_username",
-                BookingData.valid_auth_payload(username=None),
-            ),
-            (
-                "null_password",
-                BookingData.valid_auth_payload(password=None),
-            ),
+            "null_username": lambda: BookingData.valid_auth_payload(username=None),
+            "null_password": lambda: BookingData.valid_auth_payload(password=None),
             # Partition J: List / Array data type (Single-Fault - 2 sides)
-            (
-                "list_username",
-                BookingData.valid_auth_payload(username=[Config.BOOKING_USERNAME]),
+            "list_username": lambda: BookingData.valid_auth_payload(
+                username=[Config.BOOKING_USERNAME]
             ),
-            (
-                "list_password",
-                BookingData.valid_auth_payload(password=[Config.BOOKING_PASSWORD]),
+            "list_password": lambda: BookingData.valid_auth_payload(
+                password=[Config.BOOKING_PASSWORD]
             ),
-        ]
+        }
 
     @staticmethod
     def invalid_auth_payload() -> dict[str, Any]:
