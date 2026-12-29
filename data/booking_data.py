@@ -30,7 +30,7 @@ class BookingData:
     @staticmethod
     def invalid_auth_credentials() -> dict[str, Callable[[], dict[str, Any]]]:
         """Generate single-fault string credential mutations for negative auth tests."""
-        return {
+        credentials = {
             # Partition A: Incorrect values via Faker
             "incorrect_username": lambda: BookingData.valid_auth_payload(
                 username=fake.user_name()
@@ -60,6 +60,12 @@ class BookingData:
                 password=f"{Config.BOOKING_PASSWORD}{string.punctuation}"
             ),
         }
+        # Omit case-sensitivity cases when credentials contain no cased characters
+        if Config.BOOKING_USERNAME.swapcase() == Config.BOOKING_USERNAME:
+            credentials.pop("wrong_case_username")
+        if Config.BOOKING_PASSWORD.swapcase() == Config.BOOKING_PASSWORD:
+            credentials.pop("wrong_case_password")
+        return credentials
 
     @staticmethod
     def malformed_auth_payloads() -> dict[str, Callable[[], dict[str, Any]]]:
