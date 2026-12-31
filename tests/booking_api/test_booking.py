@@ -42,6 +42,11 @@ class TestPing:
         # Act: Send health check request
         response = booking_service.ping()
         # Assert: Expect standard 200 OK status code for a read-only GET request
+        if response.status_code not in {200, 201}:
+            pytest.fail(
+                "Expected documented defect (201) or 200 OK, "
+                f"but got {response.status_code}"
+            )
         assert response.status_code == 200, (
             f"Expected 200 OK, but got {response.status_code}"
         )
@@ -135,6 +140,11 @@ class TestAuth:
         # Act: Attempt authentication with invalid credentials
         response = booking_service.authenticate(payload)
         # Assert: Expect standard 401 Unauthorized status code
+        if response.status_code not in {200, 401}:
+            pytest.fail(
+                "Expected documented defect (200) or 401 Unauthorized, "
+                f"but got {response.status_code}"
+            )
         assert response.status_code == 401, (
             f"Expected 401 Unauthorized, but got {response.status_code}"
         )
@@ -156,6 +166,11 @@ class TestAuth:
         # Act: Send empty payload to authentication endpoint
         response = booking_service.authenticate(payload)
         # Assert: Expect standard 400 Bad Request status code
+        if response.status_code not in {200, 400}:
+            pytest.fail(
+                "Expected documented defect (200) or 400 Bad Request, "
+                f"but got {response.status_code}"
+            )
         assert response.status_code == 400, (
             f"Expected 400 Bad Request, but got {response.status_code}"
         )
@@ -297,6 +312,11 @@ class TestCreateBooking:
         # Act: Create the booking via POST /booking
         response = booking_service.create_booking(payload)
         # Assert: Expect standard 400 Bad Request when field types violate schema contract
+        if response.status_code not in {200, 400}:
+            pytest.fail(
+                f"[{case_id}] Expected documented defect (200) or 400 Bad Request, "
+                f"but got {response.status_code}"
+            )
         assert response.status_code == 400, (
             f"[{case_id}] Expected 400 Bad Request, but got {response.status_code}"
         )
@@ -324,6 +344,11 @@ class TestCreateBooking:
         # Act: Create the booking via POST /booking
         response = booking_service.create_booking(payload)
         # Assert: Expect standard 400 Bad Request when business domain rules are violated
+        if response.status_code not in {200, 400}:
+            pytest.fail(
+                f"[{case_id}] Expected documented defect (200) or 400 Bad Request, "
+                f"but got {response.status_code}"
+            )
         assert response.status_code == 400, (
             f"[{case_id}] Expected 400 Bad Request, but got {response.status_code}"
         )
@@ -369,6 +394,11 @@ class TestCreateBooking:
         # Act: Create the booking via POST /booking
         response = booking_service.create_booking(payload)
         # Assert: Expect standard 400 Bad Request status code
+        if response.status_code not in {400, 500}:
+            pytest.fail(
+                "Expected documented defect (500) or 400 Bad Request, "
+                f"but got {response.status_code}"
+            )
         assert response.status_code == 400, (
             f"Expected 400 Bad Request, but got {response.status_code}"
         )
@@ -390,6 +420,11 @@ class TestCreateBooking:
         # Act: Create the booking via POST /booking
         response = booking_service.create_booking(payload)
         # Assert: Expect standard 201 Created status code
+        if response.status_code not in {200, 201}:
+            pytest.fail(
+                "Expected documented defect (200) or 201 Created, "
+                f"but got {response.status_code}"
+            )
         assert response.status_code == 201, (
             f"Expected 201 Created, but got {response.status_code}"
         )
@@ -687,6 +722,11 @@ class TestGetBookingIds:
         # Act: Search booking IDs using the malformed date query parameter
         response = booking_service.get_booking_ids(params=params)
         # Assert: Expect standard 400 Bad Request status code
+        if response.status_code not in {400, 500}:
+            pytest.fail(
+                "Expected documented defect (500) or 400 Bad Request, "
+                f"but got {response.status_code}"
+            )
         assert response.status_code == 400, (
             f"Expected 400 Bad Request, but got {response.status_code}"
         )
@@ -944,6 +984,11 @@ class TestUpdateBooking:
         # Act: Attempt to update the booking without an authentication token
         response = booking_service.update_booking(booking_id, payload, token=None)
         # Assert: Expect standard 401 Unauthorized status code
+        if response.status_code not in {401, 403}:
+            pytest.fail(
+                "Expected documented defect (403) or 401 Unauthorized, "
+                f"but got {response.status_code}"
+            )
         assert response.status_code == 401, (
             f"Expected 401 Unauthorized, but got {response.status_code}"
         )
@@ -970,6 +1015,11 @@ class TestUpdateBooking:
             deleted_booking_id, payload, auth_token
         )
         # Assert: Expect standard 404 Not Found status code
+        if response.status_code not in {404, 405}:
+            pytest.fail(
+                "Expected documented defect (405) or 404 Not Found, "
+                f"but got {response.status_code}"
+            )
         assert response.status_code == 404, (
             f"Expected 404 Not Found, but got {response.status_code}"
         )
@@ -1245,6 +1295,11 @@ class TestPartialUpdateBooking:
             booking_id, payload, token=None
         )
         # Assert: Expect standard 401 Unauthorized status code
+        if response.status_code not in {401, 403}:
+            pytest.fail(
+                "Expected documented defect (403) or 401 Unauthorized, "
+                f"but got {response.status_code}"
+            )
         assert response.status_code == 401, (
             f"Expected 401 Unauthorized, but got {response.status_code}"
         )
@@ -1271,6 +1326,11 @@ class TestPartialUpdateBooking:
             deleted_booking_id, payload, auth_token
         )
         # Assert: Expect standard 404 Not Found status code
+        if response.status_code not in {404, 405}:
+            pytest.fail(
+                "Expected documented defect (405) or 404 Not Found, "
+                f"but got {response.status_code}"
+            )
         assert response.status_code == 404, (
             f"Expected 404 Not Found, but got {response.status_code}"
         )
@@ -1419,6 +1479,11 @@ class TestDeleteBooking:
         # Act: Delete the existing booking via DELETE /booking/{id}
         response = booking_service.delete_booking(booking_id, auth_token)
         # Assert: Expect standard 204 No Content status code
+        if response.status_code not in {201, 204}:
+            pytest.fail(
+                "Expected documented defect (201) or 204 No Content, "
+                f"but got {response.status_code}"
+            )
         assert response.status_code == 204, (
             f"Expected 204 No Content, but got {response.status_code}"
         )
@@ -1442,6 +1507,11 @@ class TestDeleteBooking:
         # Act: Attempt to delete the booking without an authentication token
         response = booking_service.delete_booking(booking_id, token=None)
         # Assert: Expect standard 401 Unauthorized status code
+        if response.status_code not in {401, 403}:
+            pytest.fail(
+                "Expected documented defect (403) or 401 Unauthorized, "
+                f"but got {response.status_code}"
+            )
         assert response.status_code == 401, (
             f"Expected 401 Unauthorized, but got {response.status_code}"
         )
@@ -1465,6 +1535,11 @@ class TestDeleteBooking:
         # Act: Attempt to delete the non-existent booking via DELETE /booking/{id}
         response = booking_service.delete_booking(deleted_booking_id, auth_token)
         # Assert: Expect standard 404 Not Found status code
+        if response.status_code not in {404, 405}:
+            pytest.fail(
+                "Expected documented defect (405) or 404 Not Found, "
+                f"but got {response.status_code}"
+            )
         assert response.status_code == 404, (
             f"Expected 404 Not Found, but got {response.status_code}"
         )
