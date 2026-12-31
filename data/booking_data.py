@@ -404,10 +404,8 @@ class BookingData:
 
     @staticmethod
     def invalid_booking_ids() -> list[tuple[str, Any]]:
-        """Generate non-existent and invalid booking IDs for negative lookup tests."""
+        """Generate structurally invalid booking IDs for negative lookup tests."""
         return [
-            # Valid 32-bit int in high range [100M, 999M] to avoid colliding with active DB IDs
-            ("non_existent_booking_id", BookingData.non_existent_booking_id()),
             # ID BVA (0): lower invalid boundary since auto-increment IDs start at 1
             (
                 "zero_booking_id",
@@ -521,15 +519,6 @@ class BookingData:
             # Access control: request with non-existent 15-char hex token
             ("invalid_token", fake.hexify(text="^" * 15)),
         ]
-
-    @staticmethod
-    def non_existent_booking_id() -> int:
-        """Generate a random high-range booking ID not present in the database.
-
-        Restful-Booker uses low sequential IDs and resets roughly every 10 minutes,
-        so [100M, 999M] avoids collisions without a pre-check GET call."""
-        # Valid 32-bit int in high range [100M, 999M] to avoid colliding with active DB IDs
-        return fake.random_int(min=100_000_000, max=999_999_999)
 
     @staticmethod
     def mutated_booking_fields(

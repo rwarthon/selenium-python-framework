@@ -54,3 +54,34 @@ def created_booking(booking_service: BookingService) -> dict[str, Any]:
         f"Precondition failed: Could not create booking. "
         f"Status: {response.status_code}, Response: {response.text}"
     )
+
+
+@pytest.fixture(scope="module")
+def deleted_booking_id(auth_token: str) -> int:
+    """Create and delete a booking once per module and return its non-existent ID."""
+    service = BookingService()
+    try:
+        create_response = service.create_booking(BookingData.valid_booking_payload())
+        if create_response.status_code != 200:
+            pytest.fail(
+                "Precondition failed: Could not create booking. "
+                f"Status: {create_response.status_code}, "
+                f"Response: {create_response.text}"
+            )
+        create_body = create_response.json()
+        if "bookingid" not in create_body:
+            pytest.fail(
+                "Precondition failed: Missing 'bookingid' in create response. "
+                f"Response: {create_response.text}"
+            )
+        booking_id: int = create_body["bookingid"]
+        delete_response = service.delete_booking(booking_id, auth_token)
+    finally:
+        service.close()
+    if delete_response.status_code == 201:
+        return booking_id
+    pytest.fail(
+        f"Precondition failed: Could not delete booking {booking_id}. "
+        f"Status: {delete_response.status_code}, "
+        f"Response: {delete_response.text}"
+    )

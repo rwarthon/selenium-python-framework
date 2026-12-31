@@ -440,6 +440,21 @@ class TestGetBooking:
             f"[{case_id}] Expected 'Not Found' response body, but got {response.text}"
         )
 
+    def test_get_deleted_booking_not_found(
+        self, booking_service: BookingService, deleted_booking_id: int
+    ) -> None:
+        """Verify that retrieving a deleted booking ID returns HTTP 404 Not Found."""
+        # Arrange: Handled via the module-scoped deleted_booking_id fixture
+        # Act: Retrieve the deleted booking via GET /booking/{id}
+        response = booking_service.get_booking(deleted_booking_id)
+        # Assert: Verify HTTP 404 Not Found status and plain text error per RFC 9110
+        assert response.status_code == 404, (
+            f"Expected 404, but got {response.status_code}"
+        )
+        assert response.text == "Not Found", (
+            f"Expected 'Not Found' response body, but got {response.text}"
+        )
+
 
 @pytest.mark.api
 class TestGetBookingIds:
@@ -836,7 +851,6 @@ class TestUpdateBooking:
     ) -> None:
         """Verify that updating non-existent or invalid booking IDs is rejected."""
         # Arrange: Generate a valid full booking payload; booking_id via parametrize
-        # High-range IDs [100M, 999M] avoid active IDs on this resetting sandbox
         payload = BookingData.valid_booking_payload()
         # Act: Attempt to update a non-existent or invalid booking ID via PUT
         response = booking_service.update_booking(booking_id, payload, auth_token)
@@ -847,6 +861,28 @@ class TestUpdateBooking:
         )
         assert response.text == "Method Not Allowed", (
             f"[{case_id}] Expected 'Method Not Allowed' response body, but got {response.text}"
+        )
+
+    def test_update_deleted_booking_not_found(
+        self,
+        booking_service: BookingService,
+        auth_token: str,
+        deleted_booking_id: int,
+    ) -> None:
+        """Verify that updating a deleted booking ID is rejected."""
+        # Arrange: Use module-scoped deleted booking ID and a valid full payload
+        payload = BookingData.valid_booking_payload()
+        # Act: Attempt to update the deleted booking ID via PUT
+        response = booking_service.update_booking(
+            deleted_booking_id, payload, auth_token
+        )
+        # Assert: Audit note - Restful-Booker returns 405 Method Not Allowed instead of 404
+        # (HTTP 404 standard compliance is audited in test_update_booking_not_found_returns_404)
+        assert response.status_code == 405, (
+            f"Expected 405, but got {response.status_code}"
+        )
+        assert response.text == "Method Not Allowed", (
+            f"Expected 'Method Not Allowed' response body, but got {response.text}"
         )
 
     @pytest.mark.xfail(
@@ -924,14 +960,15 @@ class TestUpdateBooking:
         self,
         booking_service: BookingService,
         auth_token: str,
+        deleted_booking_id: int,
     ) -> None:
         """Audit that updating a non-existent booking ID should return HTTP 404."""
-        # Arrange: Request a non-existent booking ID and a valid full payload
-        # High-range IDs [100M, 999M] avoid active IDs on this resetting sandbox
-        booking_id = BookingData.non_existent_booking_id()
+        # Arrange: Use module-scoped deleted booking ID and a valid full payload
         payload = BookingData.valid_booking_payload()
         # Act: Attempt to update the non-existent booking via PUT /booking/{id}
-        response = booking_service.update_booking(booking_id, payload, auth_token)
+        response = booking_service.update_booking(
+            deleted_booking_id, payload, auth_token
+        )
         # Assert: Expect standard 404 Not Found status code
         assert response.status_code == 404, (
             f"Expected 404 Not Found, but got {response.status_code}"
@@ -1102,7 +1139,6 @@ class TestPartialUpdateBooking:
     ) -> None:
         """Verify that partially updating invalid booking IDs is rejected."""
         # Arrange: Generate a valid booking payload; booking_id via parametrize
-        # High-range IDs [100M, 999M] avoid active IDs on this resetting sandbox
         payload = BookingData.valid_booking_payload()
         # Act: Attempt to partially update a non-existent or invalid booking ID via PATCH
         response = booking_service.partial_update_booking(
@@ -1115,6 +1151,28 @@ class TestPartialUpdateBooking:
         )
         assert response.text == "Method Not Allowed", (
             f"[{case_id}] Expected 'Method Not Allowed' response body, but got {response.text}"
+        )
+
+    def test_partial_update_deleted_booking_not_found(
+        self,
+        booking_service: BookingService,
+        auth_token: str,
+        deleted_booking_id: int,
+    ) -> None:
+        """Verify that partially updating a deleted booking ID is rejected."""
+        # Arrange: Use module-scoped deleted booking ID and a valid booking payload
+        payload = BookingData.valid_booking_payload()
+        # Act: Attempt to partially update the deleted booking ID via PATCH
+        response = booking_service.partial_update_booking(
+            deleted_booking_id, payload, auth_token
+        )
+        # Assert: Audit note - Restful-Booker returns 405 Method Not Allowed instead of 404
+        # (HTTP 404 standard compliance is audited in test_partial_update_booking_not_found_returns_404)
+        assert response.status_code == 405, (
+            f"Expected 405, but got {response.status_code}"
+        )
+        assert response.text == "Method Not Allowed", (
+            f"Expected 'Method Not Allowed' response body, but got {response.text}"
         )
 
     @pytest.mark.xfail(
@@ -1203,15 +1261,14 @@ class TestPartialUpdateBooking:
         self,
         booking_service: BookingService,
         auth_token: str,
+        deleted_booking_id: int,
     ) -> None:
         """Audit that patching a non-existent booking ID should return HTTP 404."""
-        # Arrange: Request a non-existent booking ID and a valid booking payload
-        # High-range IDs [100M, 999M] avoid active IDs on this resetting sandbox
-        booking_id = BookingData.non_existent_booking_id()
+        # Arrange: Use module-scoped deleted booking ID and a valid booking payload
         payload = BookingData.valid_booking_payload()
         # Act: Attempt to partially update the non-existent booking via PATCH
         response = booking_service.partial_update_booking(
-            booking_id, payload, auth_token
+            deleted_booking_id, payload, auth_token
         )
         # Assert: Expect standard 404 Not Found status code
         assert response.status_code == 404, (
@@ -1331,7 +1388,6 @@ class TestDeleteBooking:
     ) -> None:
         """Verify that deleting non-existent or invalid booking IDs is rejected."""
         # Arrange: Provided via parametrize (case_id and booking_id)
-        # High-range IDs [100M, 999M] avoid active IDs on this resetting sandbox
         # Act: Attempt to delete a non-existent or invalid booking ID via DELETE
         response = booking_service.delete_booking(booking_id, auth_token)
         # Assert: Audit note - Restful-Booker returns 405 Method Not Allowed instead of 404
@@ -1402,13 +1458,12 @@ class TestDeleteBooking:
         self,
         booking_service: BookingService,
         auth_token: str,
+        deleted_booking_id: int,
     ) -> None:
         """Audit that deleting a non-existent booking ID should return HTTP 404."""
-        # Arrange: Request a non-existent booking ID from data layer
-        # High-range IDs [100M, 999M] avoid active IDs on this resetting sandbox
-        booking_id = BookingData.non_existent_booking_id()
+        # Arrange: Handled via the module-scoped deleted_booking_id fixture
         # Act: Attempt to delete the non-existent booking via DELETE /booking/{id}
-        response = booking_service.delete_booking(booking_id, auth_token)
+        response = booking_service.delete_booking(deleted_booking_id, auth_token)
         # Assert: Expect standard 404 Not Found status code
         assert response.status_code == 404, (
             f"Expected 404 Not Found, but got {response.status_code}"
