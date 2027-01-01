@@ -365,17 +365,27 @@ class TestCreateBooking:
         self, booking_service: BookingService
     ) -> None:
         """Audit that a valid decimal totalprice is preserved without truncation."""
-        # Arrange: Request a booking payload with a decimal price from data layer
+        # Arrange: Request a decimal-price booking payload and build defect oracle
         payload = BookingData.decimal_price_booking_payload()
+        defective_booking = payload | {"totalprice": int(payload["totalprice"])}
         # Act: Create the booking via POST /booking
         response = booking_service.create_booking(payload)
-        # Assert: Fail hard on unexpected HTTP status; audit exact decimal preservation
+        # Assert: Fail hard on unexpected HTTP status or payload; audit decimal price
         if response.status_code != 200:
             pytest.fail(f"Expected 200, but got {response.status_code}")
         body = response.json()
-        assert json.dumps(body.get("booking"), sort_keys=True) == json.dumps(
-            payload, sort_keys=True
-        ), f"Expected booking {payload}, but got {body.get('booking')}"
+        actual_json = json.dumps(body.get("booking"), sort_keys=True)
+        expected_json = json.dumps(payload, sort_keys=True)
+        defective_json = json.dumps(defective_booking, sort_keys=True)
+        if actual_json not in {expected_json, defective_json}:
+            pytest.fail(
+                f"Expected documented defect ({defective_booking}) or {payload}, "
+                f"but got {body.get('booking')}"
+            )
+        assert body["booking"]["totalprice"] == payload["totalprice"], (
+            f"Expected decimal totalprice {payload['totalprice']}, "
+            f"but got {body['booking']['totalprice']}"
+        )
 
     @pytest.mark.xfail(
         reason=(
@@ -940,29 +950,48 @@ class TestUpdateBooking:
         created_booking: dict[str, Any],
     ) -> None:
         """Audit that PUT removes optional additionalneeds when omitted."""
-        # Arrange: Extract booking ID and build valid payload without additionalneeds
+        # Arrange: Extract booking, build payload without additionalneeds, and oracle
         booking_id = created_booking["bookingid"]
+        original_booking = created_booking["booking"]
         payload = BookingData.valid_booking_without_additionalneeds()
+        defective_booking = payload | {
+            "additionalneeds": original_booking["additionalneeds"]
+        }
+        expected_json = json.dumps(payload, sort_keys=True)
+        defective_json = json.dumps(defective_booking, sort_keys=True)
         # Act: Replace the existing booking via PUT /booking/{id}
         update_response = booking_service.update_booking(
             booking_id, payload, auth_token
         )
-        # Assert: Fail hard on unexpected HTTP status; audit absence of additionalneeds
+        # Assert: Fail hard on unexpected HTTP status or payload; audit key removal
         if update_response.status_code != 200:
             pytest.fail(f"Expected 200, but got {update_response.status_code}")
         update_body = update_response.json()
-        assert json.dumps(update_body, sort_keys=True) == json.dumps(
-            payload, sort_keys=True
-        ), f"Expected updated booking {payload}, but got {update_body}"
+        update_json = json.dumps(update_body, sort_keys=True)
+        if update_json not in {expected_json, defective_json}:
+            pytest.fail(
+                f"Expected documented defect ({defective_booking}) or {payload}, "
+                f"but got {update_body}"
+            )
+        assert "additionalneeds" not in update_body, (
+            f"Expected 'additionalneeds' to be removed on PUT, but got {update_body}"
+        )
         # Act: Retrieve the updated booking via GET /booking/{id} to confirm removal
         get_response = booking_service.get_booking(booking_id)
-        # Assert: Fail hard on unexpected GET status; audit persisted payload
+        # Assert: Fail hard on unexpected GET status or payload; audit persisted removal
         if get_response.status_code != 200:
             pytest.fail(f"Expected 200 on GET, but got {get_response.status_code}")
         get_body = get_response.json()
-        assert json.dumps(get_body, sort_keys=True) == json.dumps(
-            payload, sort_keys=True
-        ), f"Expected persisted booking {payload}, but got {get_body}"
+        get_json = json.dumps(get_body, sort_keys=True)
+        if get_json not in {expected_json, defective_json}:
+            pytest.fail(
+                f"Expected documented defect ({defective_booking}) or {payload}, "
+                f"but got {get_body}"
+            )
+        assert "additionalneeds" not in get_body, (
+            "Expected persisted 'additionalneeds' to be removed after PUT, "
+            f"but got {get_body}"
+        )
 
     @pytest.mark.xfail(
         reason=(
@@ -1241,7 +1270,7 @@ class TestPartialUpdateBooking:
         created_booking: dict[str, Any],
     ) -> None:
         """Audit that patching only checkin preserves existing checkout."""
-        # Arrange: Extract booking, build nested checkin patch, and deep-merge oracle
+        # Arrange: Extract booking, build nested checkin patch, and oracles
         booking_id = created_booking["bookingid"]
         original_booking = created_booking["booking"]
         payload = {
@@ -1252,26 +1281,46 @@ class TestPartialUpdateBooking:
         expected_booking = original_booking | {
             "bookingdates": original_booking["bookingdates"] | payload["bookingdates"]
         }
+        defective_booking = expected_booking | {
+            "bookingdates": payload["bookingdates"] | {"checkout": "0NaN-aN-aN"}
+        }
+        expected_json = json.dumps(expected_booking, sort_keys=True)
+        defective_json = json.dumps(defective_booking, sort_keys=True)
+        expected_checkout = original_booking["bookingdates"]["checkout"]
         # Act: Partially update only checkin inside bookingdates via PATCH
         patch_response = booking_service.partial_update_booking(
             booking_id, payload, auth_token
         )
-        # Assert: Fail hard on unexpected HTTP status; audit deep-merged bookingdates
+        # Assert: Fail hard on unexpected HTTP status or payload; audit checkout
         if patch_response.status_code != 200:
             pytest.fail(f"Expected 200, but got {patch_response.status_code}")
         patch_body = patch_response.json()
-        assert json.dumps(patch_body, sort_keys=True) == json.dumps(
-            expected_booking, sort_keys=True
-        ), f"Expected updated booking {expected_booking}, but got {patch_body}"
+        patch_json = json.dumps(patch_body, sort_keys=True)
+        if patch_json not in {expected_json, defective_json}:
+            pytest.fail(
+                f"Expected documented defect ({defective_booking}) or "
+                f"{expected_booking}, but got {patch_body}"
+            )
+        assert patch_body["bookingdates"]["checkout"] == expected_checkout, (
+            f"Expected checkout {expected_checkout}, "
+            f"but got {patch_body['bookingdates']['checkout']}"
+        )
         # Act: Retrieve the updated booking via GET /booking/{id} to confirm persistence
         get_response = booking_service.get_booking(booking_id)
-        # Assert: Fail hard on unexpected GET status; audit persisted bookingdates
+        # Assert: Fail hard on unexpected GET status or payload; audit persisted checkout
         if get_response.status_code != 200:
             pytest.fail(f"Expected 200 on GET, but got {get_response.status_code}")
         get_body = get_response.json()
-        assert json.dumps(get_body, sort_keys=True) == json.dumps(
-            expected_booking, sort_keys=True
-        ), f"Expected persisted booking {expected_booking}, but got {get_body}"
+        get_json = json.dumps(get_body, sort_keys=True)
+        if get_json not in {expected_json, defective_json}:
+            pytest.fail(
+                f"Expected documented defect ({defective_booking}) or "
+                f"{expected_booking}, but got {get_body}"
+            )
+        assert get_body["bookingdates"]["checkout"] == expected_checkout, (
+            f"Expected persisted checkout {expected_checkout}, "
+            f"but got {get_body['bookingdates']['checkout']}"
+        )
 
     @pytest.mark.xfail(
         reason=(
