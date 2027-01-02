@@ -1401,8 +1401,8 @@ class TestDeleteBooking:
         booking_id = created_booking["bookingid"]
         # Act: Delete the existing booking via DELETE /booking/{id}
         delete_response = booking_service.delete_booking(booking_id, auth_token)
-        # Assert: Audit note - Restful-Booker returns 201 Created instead of 204
-        # (RFC 9110 standard compliance is audited in test_delete_booking_returns_204_no_content)
+        # Assert: Audit note - Restful-Booker returns 201 Created instead of 200/202/204
+        # (RFC 9110 compliance is audited in test_delete_booking_returns_valid_rfc_status)
         assert delete_response.status_code == 201, (
             f"Expected 201, but got {delete_response.status_code}"
         )
@@ -1511,30 +1511,31 @@ class TestDeleteBooking:
     @pytest.mark.xfail(
         reason=(
             "Audit defect: Restful-Booker returns 201 Created instead of "
-            "204 No Content when deleting a booking resource per RFC 9110"
+            "200, 202, or 204 when deleting a booking resource per RFC 9110 §9.3.5"
         ),
         raises=AssertionError,
         strict=True,
     )
-    def test_delete_booking_returns_204_no_content(
+    def test_delete_booking_returns_valid_rfc_status(
         self,
         booking_service: BookingService,
         auth_token: str,
         created_booking: dict[str, Any],
     ) -> None:
-        """Audit that DELETE /booking/{id} should return HTTP 204 No Content."""
+        """Audit that DELETE /booking/{id} returns 200, 202, or 204 per RFC 9110."""
         # Arrange: Extract booking ID from precondition fixture
         booking_id = created_booking["bookingid"]
         # Act: Delete the existing booking via DELETE /booking/{id}
         response = booking_service.delete_booking(booking_id, auth_token)
-        # Assert: Expect standard 204 No Content status code
-        if response.status_code not in {201, 204}:
+        # Assert: Expect a standard RFC 9110 §9.3.5 DELETE status (200, 202, or 204)
+        if response.status_code not in {200, 201, 202, 204}:
             pytest.fail(
-                "Expected documented defect (201) or 204 No Content, "
-                f"but got {response.status_code}"
+                "Expected documented defect (201) or RFC 9110 DELETE status "
+                f"(200, 202, 204), but got {response.status_code}"
             )
-        assert response.status_code == 204, (
-            f"Expected 204 No Content, but got {response.status_code}"
+        assert response.status_code in {200, 202, 204}, (
+            "Expected RFC 9110 DELETE status (200, 202, or 204), "
+            f"but got {response.status_code}"
         )
 
     @pytest.mark.xfail(
