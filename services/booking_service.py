@@ -28,16 +28,11 @@ class BookingService:
         """Perform a health check on the API server."""
         return self.client.get(BookingEndpoints.PING)
 
-    def authenticate(
-        self,
-        username: str = Config.BOOKING_USERNAME,
-        password: str = Config.BOOKING_PASSWORD,
-    ) -> Response:
+    def authenticate(self, payload: dict[str, Any]) -> Response:
         """Request an authentication token using user credentials."""
-        payload = {"username": username, "password": password}
         return self.client.post(BookingEndpoints.AUTH, payload=payload)
 
-    def get_all_bookings(self, params: dict[str, Any] | None = None) -> Response:
+    def get_booking_ids(self, params: dict[str, Any] | None = None) -> Response:
         """Retrieve a list of booking IDs, optionally filtered by query parameters."""
         return self.client.get(BookingEndpoints.BOOKING, params=params)
 
@@ -51,28 +46,39 @@ class BookingService:
         return self.client.post(BookingEndpoints.BOOKING, payload=payload)
 
     def update_booking(
-        self, booking_id: int, payload: dict[str, Any], token: str
+        self, booking_id: int, payload: dict[str, Any], token: str | None
     ) -> Response:
         """Fully update an existing booking (PUT) using token authentication."""
         endpoint = BookingEndpoints.booking_detail(booking_id)
         # Inject auth token via Cookie header as required by Restful-Booker
-        auth_headers = {"Cookie": f"token={token}"}
+        if token is not None:
+            auth_headers = {"Cookie": f"token={token}"}
+        else:
+            auth_headers = None
         return self.client.put(endpoint, payload=payload, headers=auth_headers)
 
     def partial_update_booking(
-        self, booking_id: int, payload: dict[str, Any], token: str
+        self, booking_id: int, payload: dict[str, Any], token: str | None
     ) -> Response:
         """Partially update an existing booking (PATCH) using token authentication."""
         endpoint = BookingEndpoints.booking_detail(booking_id)
-        auth_headers = {"Cookie": f"token={token}"}
+        # Inject auth token via Cookie header as required by Restful-Booker
+        if token is not None:
+            auth_headers = {"Cookie": f"token={token}"}
+        else:
+            auth_headers = None
         return self.client.patch(endpoint, payload=payload, headers=auth_headers)
 
-    def delete_booking(self, booking_id: int, token: str) -> Response:
+    def delete_booking(self, booking_id: int, token: str | None) -> Response:
         """Delete an existing booking by its ID using token authentication."""
         endpoint = BookingEndpoints.booking_detail(booking_id)
-        auth_headers = {"Cookie": f"token={token}"}
+        # Inject auth token via Cookie header as required by Restful-Booker
+        if token is not None:
+            auth_headers = {"Cookie": f"token={token}"}
+        else:
+            auth_headers = None
         return self.client.delete(endpoint, headers=auth_headers)
 
     def close(self) -> None:
-        """Close the underlying HTTP session to release network resources."""
-        self.client.session.close()
+        """Close the underlying API client to release network resources."""
+        self.client.close()
